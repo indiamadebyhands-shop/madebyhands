@@ -100,7 +100,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Out-for-delivery orders sit under the "Active" tab.
+    // Shipped orders sit under the "Active" tab.
     await tester.tap(find.textContaining('$tab ('));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Suhani').first);
@@ -110,7 +110,7 @@ void main() {
   testWidgets('marking an order delivered asks for confirmation first', (
     tester,
   ) async {
-    await openOrder(tester, 'out_for_delivery');
+    await openOrder(tester, 'shipped');
 
     await tester.tap(find.text('Mark as delivered'));
     await tester.pumpAndSettle();
@@ -144,7 +144,7 @@ void main() {
   testWidgets('cancelling the delivered confirmation changes nothing', (
     tester,
   ) async {
-    await openOrder(tester, 'out_for_delivery');
+    await openOrder(tester, 'shipped');
 
     await tester.tap(find.text('Mark as delivered'));
     await tester.pumpAndSettle();

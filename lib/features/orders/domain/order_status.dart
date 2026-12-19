@@ -89,11 +89,15 @@ abstract final class OrderStatus {
   static int shipmentStep(String value) =>
       shipmentFlow.indexOf(normalize(value));
 
-  /// The next fulfilment step, or null when the order is finished.
+  /// The next fulfilment step a creator can set, or null when the order is
+  /// finished. 'Out for delivery' is no longer offered: after 'Shipped' the
+  /// creator goes straight to 'Delivered'. Older orders that already hold
+  /// that status still show it and can be moved on to 'Delivered'.
   static String? next(String value) {
     final step = shipmentStep(value);
     if (step < 0 || step >= shipmentFlow.length - 1) return null;
-    return shipmentFlow[step + 1];
+    final upcoming = shipmentFlow[step + 1];
+    return upcoming == outForDelivery ? delivered : upcoming;
   }
 
   static bool isRejectedOrCancelled(String value) {

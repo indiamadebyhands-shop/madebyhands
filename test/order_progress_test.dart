@@ -107,4 +107,12 @@ void main() {
     expect(OrderStatus.buyerPush('Processing'), isNull);
     expect(OrderStatus.buyerPush('Shipped'), isNull);
   });
+
+  test('creators go from shipped straight to delivered', () {
+    expect(OrderStatus.next('Shipped'), OrderStatus.delivered);
+    // Orders that already hold the old status can still be finished.
+    expect(OrderStatus.next('Out for Delivery'), OrderStatus.delivered);
+    expect(OrderStatus.next('Delivered'), isNull);
+    expect(OrderStatus.next('Confirmed'), OrderStatus.processing);
+  });
 }
