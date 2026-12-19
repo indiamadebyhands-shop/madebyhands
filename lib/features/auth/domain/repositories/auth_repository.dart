@@ -8,6 +8,12 @@ class SignedOutFailure extends Failure {
   SignedOutFailure() : super('You are signed out.');
 }
 
+/// Returned by [AuthRepository.signInWithGoogle] when the person closed the
+/// Google window or backed out. It is not an error, so nothing is shown.
+class SignInCancelledFailure extends Failure {
+  SignInCancelledFailure() : super('Google sign-in was cancelled.');
+}
+
 abstract interface class AuthRepository {
   Future<Either<Failure, UserEntity>> signInWithGoogle();
   Future<Either<Failure, UserEntity>> signUpWithRole({

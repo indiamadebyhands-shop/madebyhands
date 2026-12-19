@@ -22,7 +22,7 @@ class AuthRepositoryImpl implements AuthRepository {
     final result = await _guard(remoteDataSource.signInWithGoogle);
     return result.flatMap<UserEntity>(
       (user) => user == null
-          ? left<Failure, UserEntity>(Failure('Google sign-in was cancelled.'))
+          ? left<Failure, UserEntity>(SignInCancelledFailure())
           : right<Failure, UserEntity>(user),
     );
   }

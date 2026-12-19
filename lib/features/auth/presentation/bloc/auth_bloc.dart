@@ -31,7 +31,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     final res = await _authRepository.signInWithGoogle();
     res.fold(
-      (failure) => emit(AuthFailure(failure.message, canRetrySession: false)),
+      (failure) => emit(
+        // Closing the Google window is a choice, not a problem: go quietly
+        // back to the welcome screen without a message.
+        failure is SignInCancelledFailure
+            ? AuthInitial()
+            : AuthFailure(failure.message, canRetrySession: false),
+      ),
       (user) => emit(_stateFor(user)),
     );
   }

@@ -4,10 +4,30 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:madebyhands/core/services/notification_messaging_service.dart';
 import 'package:madebyhands/features/auth/data/models/user_model.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
+
+/// True when [error] only means the person closed the Google window or backed
+/// out (web "popup closed", Android "sign in cancelled").
+@visibleForTesting
+bool isGoogleSignInDismissed(Object error) {
+  const dismissedCodes = {
+    'popup_closed',
+    'popup_closed_by_user',
+    'sign_in_canceled',
+    'sign_in_cancelled',
+    'canceled',
+    'cancelled',
+  };
+  if (error is PlatformException) {
+    return dismissedCodes.contains(error.code.toLowerCase()) ||
+        (error.message ?? '').toLowerCase().contains('popup_closed');
+  }
+  return error.toString().toLowerCase().contains('popup_closed');
+}
 
 abstract interface class AuthRemoteDataSource {
   Future<UserModel?> signInWithGoogle();
@@ -98,8 +118,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         role: '',
       );
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'popup-closed-by-user' ||
+          e.code == 'cancelled-popup-request' ||
+          e.code == 'web-context-canceled') {
+        return null;
+      }
       throw Exception(e.message ?? 'Google sign-in failed. Please try again.');
     } catch (e) {
+      if (isGoogleSignInDismissed(e)) return null;
       debugPrint('Google sign-in error: $e');
       rethrow;
     }
