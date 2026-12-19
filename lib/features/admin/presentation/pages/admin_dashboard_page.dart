@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:madebyhands/core/services/notification_routing.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_bloc.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_cubit.dart';
@@ -392,13 +393,8 @@ class _AdminNotificationBellState extends State<_AdminNotificationBell> {
     );
   }
 
-  static int? _sectionFor(String category) => switch (category) {
-    'creator_verification' || 'verification' => 1,
-    'product_approval' || 'product' => 2,
-    'order_rejected' || 'order' => 4,
-    'support_ticket' || 'support' || 'support_reply' || 'support_resolved' => 6,
-    _ => null,
-  };
+  static int? _sectionFor(String category) =>
+      adminSectionForCategory(category);
 
   static IconData _iconFor(String category) => switch (_sectionFor(category)) {
     1 => Icons.verified_user_outlined,

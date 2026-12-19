@@ -292,6 +292,39 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // A tiny online summary of each buyer's cart (item count, first item's
+    // name, last activity). It exists so the server can send one "your cart
+    // is waiting" reminder and the admin can count abandoned carts; the cart
+    // itself stays on the device. Buyers write only their own summary, and
+    // `reminderSentAt` is written by the reminder job (Admin SDK) alone.
+    match /cart_snapshots/{userId} {
+      function validCartSummary() {
+        let data = request.resource.data;
+        return data.buyerId == userId &&
+          data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 100 &&
+          data.units is int && data.units >= data.itemCount && data.units <= 10000 &&
+          data.firstItemName is string && data.firstItemName.size() <= 80 &&
+          data.lastSeenAt == request.time;
+      }
+
+      allow read: if signedIn() && (request.auth.uid == userId || isAdminOrManager());
+      allow create: if signedIn() && request.auth.uid == userId && !isSuspended() &&
+        request.resource.data.keys().hasOnly(
+          ['buyerId', 'itemCount', 'units', 'firstItemName', 'updatedAt', 'lastSeenAt']) &&
+        request.resource.data.updatedAt == request.time &&
+        validCartSummary();
+      allow update: if signedIn() && request.auth.uid == userId && !isSuspended() &&
+        request.resource.data.keys().hasOnly(
+          ['buyerId', 'itemCount', 'units', 'firstItemName', 'updatedAt', 'lastSeenAt',
+           'reminderSentAt']) &&
+        request.resource.data.get('reminderSentAt', null) ==
+          resource.data.get('reminderSentAt', null) &&
+        (request.resource.data.updatedAt == request.time ||
+          request.resource.data.updatedAt == resource.data.updatedAt) &&
+        validCartSummary();
+      allow delete: if signedIn() && (request.auth.uid == userId || isAdminOrManager());
+    }
+
     // Record of announcements sent from the admin panel (written by the
     // /api/broadcast-push endpoint).
     match /broadcasts/{broadcastId} {

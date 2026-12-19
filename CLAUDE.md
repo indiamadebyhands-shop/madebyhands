@@ -125,7 +125,7 @@ The rules are load-bearing, not advisory — deploy them alongside API changes.
 
 ## Environment variables
 
-Server (Vercel): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `PAYMENT_ALLOWED_ORIGINS`. The service account must belong to project `madebyhands-77f87`, and allowed origins must include the deployed web origin, or ID-token verification and CORS will fail in confusing ways.
+Server (Vercel): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `PAYMENT_ALLOWED_ORIGINS`, `CRON_SECRET` (long random string; protects `/api/cart-reminders`). The service account must belong to project `madebyhands-77f87`, and allowed origins must include the deployed web origin, or ID-token verification and CORS will fail in confusing ways.
 
 Client (`--dart-define`): `PAYMENT_API_BASE_URL` (required for Android/iOS; web falls back to its own origin) and `GOOGLE_CLIENT_ID` (web Google Sign-In). The Razorpay secret never reaches the client — the public key id is returned by `/api/create-order`.
 
@@ -146,3 +146,7 @@ The approved terms live in `lib/core/legal/terms_text.dart` (wording must match 
 - `docs/firestore-schema.md` — shared collection/field contract across panels.
 - `docs/buyer-firestore-schema.md` — buyer-facing contract.
 - `docs/daily-log.md` — dated sections per workday recording per-role ownership and integration notes. The team convention is to append a new dated section rather than edit history; the file currently contains some duplicated sections from branch merges.
+
+## Cart reminders and abandoned carts
+
+The cart itself stays on the device (SharedPreferences). `CartSnapshotSync` (`lib/features/buyer/data/cart_snapshot_sync.dart`, called from `BuyerBloc._persistCart` and on cart load) keeps a tiny summary in `cart_snapshots/{uid}`: `itemCount`, `units`, `firstItemName`, `updatedAt` (cart changed), `lastSeenAt` (any activity, touched at most every 30 min); an empty cart deletes it. Vercel Cron calls `/api/cart-reminders` daily at 13:30 UTC (7 pm IST; Hobby plan = once a day, ±59 min). `server/cartReminders.js` sends ONE push per cart version (idle 24 h to 7 days, `reminderSentAt` older than `updatedAt`) with category `cart`, then stamps `reminderSentAt` (Admin SDK only; rules forbid clients changing it). The admin Overview "Carts left behind" block (`AbandonedCartsSection`, `CartStats`) shows counts plus a list of up to 20 forgotten carts with each buyer's name and email (admins can already read `users`); the Privacy Policy should mention the cart summary. Needs `CRON_SECRET` on Vercel and `firebase deploy --only firestore:rules`.

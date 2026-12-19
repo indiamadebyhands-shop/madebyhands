@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "bash vercel-build.sh",
-    "test": "node --test test/api/payment_server.test.js test/api/handlers.test.js test/api/suspend_user.test.js test/api/track_visit.test.js test/api/push.test.js test/api/address_lookup.test.js test/api/share_preview.test.js"
+    "test": "node --test test/api/payment_server.test.js test/api/handlers.test.js test/api/suspend_user.test.js test/api/track_visit.test.js test/api/push.test.js test/api/address_lookup.test.js test/api/share_preview.test.js test/api/cart_reminders.test.js"
   },
   "engines": {
     "node": ">=18"

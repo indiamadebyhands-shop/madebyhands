@@ -131,6 +131,7 @@ firebase deploy --only storage
 | `RAZORPAY_KEY_SECRET` | Razorpay API Key Secret (never sent to the client) |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Service account for project `madebyhands-77f87` |
 | `PAYMENT_ALLOWED_ORIGINS` | Comma-separated list of web origins allowed to call the API |
+| `CRON_SECRET` | Any long random string. Vercel Cron sends it to `/api/cart-reminders` (daily cart reminder push); without it that endpoint stays closed |
 
 **Client build (`--dart-define`):**
 

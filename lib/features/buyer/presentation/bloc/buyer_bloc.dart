@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:madebyhands/core/error/failures.dart';
+import 'package:madebyhands/features/buyer/data/cart_snapshot_sync.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/domain/entities/public_creator.dart';
 import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.dart';
@@ -19,8 +20,12 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
   StreamSubscription? _categorySubscription;
   String? _cartUserId;
 
-  BuyerBloc({required BuyerRepository repository})
+  /// Keeps the online cart summary used for reminders; null turns it off.
+  final CartSnapshotSync? _cartSync;
+
+  BuyerBloc({required BuyerRepository repository, CartSnapshotSync? cartSync})
     : _repository = repository,
+      _cartSync = cartSync,
       super(const BuyerState()) {
     on<BuyerWatchProducts>(_onWatchProducts);
     on<BuyerProductsUpdated>(_onProductsUpdated);
@@ -73,6 +78,7 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
   ) async {
     await _cancelSubscriptions();
     _cartUserId = null;
+    _cartSync?.reset();
     emit(const BuyerState());
   }
 
@@ -141,6 +147,7 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
           isLoadingCart: false,
         ),
       );
+      await _syncCartSummary(event.userId, quantities);
     } catch (_) {
       emit(
         state.copyWith(
@@ -317,6 +324,32 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
     } catch (_) {
       // Cart remains usable in memory when platform storage is unavailable.
     }
+    await _syncCartSummary(userId, quantities);
+  }
+
+  /// Saves the cart summary behind reminders and the admin's abandoned-cart
+  /// count. Never throws.
+  Future<void> _syncCartSummary(
+    String userId,
+    Map<String, int> quantities,
+  ) async {
+    final sync = _cartSync;
+    if (sync == null) return;
+    var firstName = '';
+    for (final id in quantities.keys) {
+      for (final product in state.products) {
+        if (product.id == id) {
+          firstName = product.name;
+          break;
+        }
+      }
+      if (firstName.isNotEmpty) break;
+    }
+    await sync.sync(
+      userId: userId,
+      quantities: quantities,
+      firstItemName: firstName,
+    );
   }
 
   Map<String, int> _sanitizeCart(

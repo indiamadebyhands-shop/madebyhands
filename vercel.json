@@ -14,5 +14,11 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cart-reminders",
+      "schedule": "30 13 * * *"
+    }
   ]
 }

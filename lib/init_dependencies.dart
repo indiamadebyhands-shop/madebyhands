@@ -17,6 +17,7 @@ import 'package:madebyhands/features/auth/data/datasources/auth_remote_data_sour
 import 'package:madebyhands/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:madebyhands/features/auth/domain/repositories/auth_repository.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:madebyhands/features/buyer/data/cart_snapshot_sync.dart';
 import 'package:madebyhands/features/buyer/data/firestore_buyer_repository.dart';
 import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.dart';
 import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
@@ -131,7 +132,12 @@ void _initBuyer() {
   );
 
   serviceLocator.registerLazySingleton(
-    () => BuyerBloc(repository: serviceLocator()),
+    () => BuyerBloc(
+      repository: serviceLocator(),
+      cartSync: CartSnapshotSync(
+        FirestoreCartSnapshotStore(serviceLocator()),
+      ),
+    ),
   );
 }
 

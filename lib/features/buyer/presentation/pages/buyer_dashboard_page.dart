@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:madebyhands/core/services/notification_routing.dart';
 import 'package:madebyhands/core/constants/share_links.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
@@ -95,6 +96,11 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
       ..add(BuyerLoadCart(_currentUser.uid));
     _restoreReadNotifications();
     _checkCreatorProfileCompletion();
+    buyerTapRequests.addListener(_handleNotificationTap);
+    // A push that opened the app may already be waiting.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _handleNotificationTap(),
+    );
     final repository = context.read<BuyerBloc>().repository;
     _addressSubscription = repository.watchAddresses(_currentUser.uid).listen((
       addresses,
@@ -174,6 +180,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
 
   @override
   void dispose() {
+    buyerTapRequests.removeListener(_handleNotificationTap);
     _shopCategory.dispose();
     _shopSearch.dispose();
     _navigationCubit.close();
@@ -341,6 +348,21 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
         ),
       ),
     );
+  }
+
+  /// Opens the screen a tapped push points at: the cart for a cart reminder,
+  /// the notifications list for everything else.
+  void _handleNotificationTap() {
+    final target = buyerTapRequests.value;
+    if (target == null || !mounted) return;
+    buyerTapRequests.value = null;
+    switch (target) {
+      case BuyerTapTarget.cart:
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        _selectTab(buyerCartTabIndex);
+      case BuyerTapTarget.notifications:
+        _openNotifications();
+    }
   }
 
   void _openShop() {

@@ -176,6 +176,10 @@ launch; each id counts once per day, days are India Standard Time).
 `byPlatform.{android|ios|web}`; `site_visitors/{id}` is the dedupe record and
 is not readable by clients. Admins and managers read the first two.
 
+## Cart summaries — `cart_snapshots/{uid}`
+
+Written by the buyer app (own document only), read by the owner and admins. Holds no prices or contact details: `buyerId`, `itemCount`, `units`, `firstItemName` (≤ 80 chars), `updatedAt` (cart last changed), `lastSeenAt` (last activity). `reminderSentAt` is set only by `/api/cart-reminders` (Admin SDK). The document is deleted when the cart is emptied.
+
 ## Support tickets — `support_tickets/{ticketId}`
 
 `userId`, `userRole`, `userName`, `subject`, `type`, `status` (`open` /

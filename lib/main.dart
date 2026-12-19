@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:madebyhands/core/services/notification_messaging_service.dart';
+import 'package:madebyhands/core/services/notification_routing.dart';
 import 'package:madebyhands/core/services/visit_tracker.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_bloc.dart';
@@ -16,7 +17,6 @@ import 'package:madebyhands/features/auth/presentation/pages/role_selection_page
 import 'package:madebyhands/features/auth/presentation/pages/welcome_screen.dart';
 import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_dashboard_page.dart';
-import 'package:madebyhands/features/buyer/presentation/pages/buyer_notifications_page.dart';
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
 import 'package:madebyhands/features/creator/presentation/pages/creator_flow_wrapper.dart';
 import 'package:madebyhands/features/creator/presentation/pages/creator_notifications_page.dart';
@@ -126,22 +126,7 @@ class _MyAppState extends State<MyApp> {
         // Announcements have no screen of their own to open.
         if (category == 'announcement') return;
         if (user.isAdminOrManager) {
-          int? section;
-          if (category == 'creator_verification' ||
-              category == 'verification') {
-            section = 1;
-          } else if (category == 'product_approval' ||
-              category == 'product' ||
-              category == 'product_submission') {
-            section = 2;
-          } else if (category == 'order_rejected' || category == 'order') {
-            section = 4;
-          } else if (category == 'support_ticket' ||
-              category == 'support' ||
-              category == 'support_reply' ||
-              category == 'support_resolved') {
-            section = 6;
-          }
+          final section = adminSectionForCategory(category);
           if (section != null) {
             context.read<AdminCubit>().changePage(section);
           }
@@ -152,16 +137,8 @@ class _MyAppState extends State<MyApp> {
             ),
           );
         } else {
-          _navigatorKey.currentState?.push(
-            MaterialPageRoute(
-              builder: (_) => BuyerNotificationsPage(
-                notifications: const [],
-                readNotificationIds: const {},
-                onNotificationTap: (_) {},
-                onMarkAllRead: () {},
-              ),
-            ),
-          );
+          // The buyer dashboard opens the cart or its notifications.
+          buyerTapRequests.value = buyerTargetForCategory(category);
         }
       },
     );
