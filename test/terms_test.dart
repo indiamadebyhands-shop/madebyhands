@@ -6,11 +6,11 @@ import 'package:madebyhands/features/buyer/presentation/pages/buyer_terms_and_co
 import 'package:madebyhands/features/creator/presentation/pages/terms_and_conditions_page.dart';
 
 void main() {
-  test('all 22 sections and 124 clauses of the approved terms are present', () {
+  test('all 22 sections and 125 clauses of the approved terms are present', () {
     expect(termsSections, hasLength(22));
     expect(
       termsSections.fold<int>(0, (total, s) => total + s.clauses.length),
-      124,
+      125,
     );
     for (final section in termsSections) {
       for (var i = 0; i < section.clauses.length; i++) {

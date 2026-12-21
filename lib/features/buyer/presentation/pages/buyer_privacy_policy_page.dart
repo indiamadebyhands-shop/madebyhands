@@ -60,12 +60,17 @@ class BuyerPrivacyPolicyPage extends StatelessWidget {
                       'If you tap "Use my current location" in the address form, your device location is used once to look up your address and is not stored. Phone notifications use a device token that is deleted when you sign out. To count visitors, the app keeps a random ID on your device that is not linked to your name or account.',
                 ),
                 _buildSection(
-                  title: '5. Security Measures',
+                  title: '5. Cart & Activity Records',
+                  content:
+                      'We keep a short summary of your cart: how many items it holds, the name of one item, and when you last used the app. We use it to send you one reminder about items you left behind and to understand how many carts are left unfinished. Our admin team can see which account a left-behind cart belongs to. The summary is deleted when your cart is emptied or you delete your account.',
+                ),
+                _buildSection(
+                  title: '6. Security Measures',
                   content:
                       'We implement rigorous physical, technical, and managerial safeguards to protect your personal information against unauthorized access, loss, or alteration.',
                 ),
                 _buildSection(
-                  title: '6. Policy Updates & Your Rights',
+                  title: '7. Policy Updates & Your Rights',
                   content:
                       'You may access, update, or request deletion of your account and saved address records at any time through the Account Settings screen. For privacy questions, write to contact@madebyhands.shop.',
                 ),

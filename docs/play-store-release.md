@@ -48,6 +48,9 @@ the number after `+` must increase each time.
   `/api/track-visit` exist (the service account already used for payments is
   enough; it also needs the *Firebase Cloud Messaging API (V1)* enabled in the
   Google Cloud project — it is on by default for new projects).
+- Set `CRON_SECRET` in Vercel (any long random text) so the daily cart reminder
+  at `/api/cart-reminders` can run, and deploy `firebase deploy --only
+  firestore:rules` for the new `cart_snapshots` rules.
 - Switch Razorpay to live keys in Vercel when you are ready to take real money.
 
 ## 5. Play Console
@@ -61,14 +64,14 @@ the number after `+` must increase each time.
   changes that affect money, listings or rights.
 - **Data safety**: the app collects name, email, phone, address and photos
   (account and orders), identity documents and payout details (creators),
-  purchase history, device push token, an anonymous random install id (visit
+  purchase history, a short cart summary (item count, one item name, last-seen time) used for one reminder push and abandoned-cart counts, wishlist, device push token, an anonymous random install id (visit
   counts), and **precise location** — used only when the buyer taps "Use my
   current location" to fill an address, not stored, not shared for ads.
   Declare it as collected for "App functionality", optional. Data is
   encrypted in transit; users can delete their account in the app. State
   that payments are handled by Razorpay.
-- **Privacy policy URL** is required; mention the anonymous visit counter and
-  push notifications.
+- **Privacy policy URL** is required; mention the anonymous visit counter,
+  push notifications and the cart summary (section 5 of the buyer policy).
 - **Content rating** questionnaire, **target audience** (18+ is simplest, the
   app takes payments), **ads**: none.
 - Store listing: 512×512 icon, 1024×500 feature graphic, at least two phone

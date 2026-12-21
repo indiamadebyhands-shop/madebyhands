@@ -83,11 +83,12 @@ const termsSections = <TermsSection>[
   ]),
   TermsSection('6', 'Orders and pricing', [
     TermsClause('6.1', 'An order is your offer to the creator. The creator must accept it within 24 hours. You can follow the status in My Orders.'),
-    TermsClause('6.2', 'The statuses you will see are: placed, confirmed, shipped, out for delivery, delivered, cancelled, and refunded where the creator declines the order.'),
+    TermsClause('6.2', 'The statuses you will see are: placed, confirmed, shipped, delivered, cancelled, and refunded where the creator declines the order.'),
     TermsClause('6.3', 'A cart can hold items from more than one creator. Each creator\'s items become a separate order, with separate shipping, tracking and returns. Checkout shows this before you pay.'),
     TermsClause('6.4', 'Creators set their own prices, including delivery charges. The total you pay is the creator\'s charge plus the platform fee, and it is shown before you pay. Nothing is added afterwards.'),
     TermsClause('6.5', 'If a price is obviously wrong (a typo, a misplaced decimal), we may cancel the order and refund you in full before it ships.'),
     TermsClause('6.6', 'We may limit quantities or refuse an order where we suspect fraud, resale abuse or a pricing error.'),
+    TermsClause('6.7', 'We record your activity on MadeByHands: the items you add to your cart, the items you remove, and the items you leave in your cart without completing the order, along with your browsing, search and wishlist activity. We use these records to show your cart, to remind you about items you left behind, to understand what is and is not selling, and to keep the platform working properly. Our Privacy Policy explains this in more detail.'),
   ]),
   TermsSection('7', 'Commissions and custom orders', [
     TermsClause('7.1', 'Where a buyer commissions a piece or asks for it to be customised, the buyer is paying for the physical work and its delivery. Copyright and all intellectual property in the design remain with the creator unless the creator agrees in writing to transfer or license them.'),
