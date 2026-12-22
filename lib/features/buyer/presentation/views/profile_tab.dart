@@ -4,6 +4,7 @@ import 'package:madebyhands/features/buyer/presentation/pages/about_madebyhands_
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
+import 'package:madebyhands/features/guide/domain/guide_content.dart';
 import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
 
 class ProfileTab extends StatelessWidget {
@@ -139,9 +140,12 @@ class ProfileTab extends StatelessWidget {
           _ProfileTile(
             icon: Icons.menu_book_outlined,
             title: 'How to use the app',
-            subtitle: 'Step-by-step help for buying and selling',
+            subtitle: 'Picture guides for everything you can do',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const UserGuidePage()),
+              MaterialPageRoute(builder: (_) => const UserGuidePage(
+                  activeAudience: GuideAudience.buyer,
+                ),
+              ),
             ),
           ),
           _ProfileTile(

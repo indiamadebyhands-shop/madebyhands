@@ -9,7 +9,6 @@ abstract final class AppColors {
   static const primary = Color(0xFFEF7790); // Solid Pink
   static const primaryDark = Color(0xFFCC5F73);
   static const accent = Color(0xFFCD7B4E); // Terracotta
-  static const accentLight = Color(0xFFE7AD8B);
   static const text = Color(0xFF3D000E); // Deep Maroon
   static const mutedText = Color(0xFF64333E);
   static const outline = Color(0xFFEAE7DC);
@@ -17,7 +16,6 @@ abstract final class AppColors {
   // New "Baked" colors from references
   static const sienna = Color(0xFF8B4513);
   static const gold = Color(0xFFE7C889);
-  static const pinkArchTop = Color(0xFFEF7790); // Solid Pink for Decorative Arch
 }
 
 const defaultSystemUiOverlayStyle = SystemUiOverlayStyle(

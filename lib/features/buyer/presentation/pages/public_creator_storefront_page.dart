@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:madebyhands/core/constants/share_links.dart';
@@ -29,6 +30,7 @@ class PublicCreatorStorefrontPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BuyerBackground(
+      maxWidth: PageWidth.grid,
       child: Scaffold(
         appBar: AppBar(
           leading: const BuyerBackButton(),
@@ -186,7 +188,7 @@ class _CreatorHeader extends StatelessWidget {
       children: [
         if (creator.portfolio.isNotEmpty) ...[
           AspectRatio(
-            aspectRatio: 16 / 7,
+            aspectRatio: isWideScreen(context) ? 4 : 16 / 7,
             child: Stack(
               fit: StackFit.expand,
               children: [

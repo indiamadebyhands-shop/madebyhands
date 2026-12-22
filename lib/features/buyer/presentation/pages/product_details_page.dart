@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter/services.dart';
 import 'package:madebyhands/core/constants/share_links.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
@@ -9,6 +10,13 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:share_plus/share_plus.dart';
+
+/// Laptops, and phones or tablets held sideways, show the photos next to the
+/// details instead of above them.
+bool _sideBySide(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width >= 640 && size.width > size.height;
+}
 
 class ProductDetailsPage extends StatefulWidget {
   final Product product;
@@ -152,7 +160,199 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     final customizationSelection = _customizationSelection;
     final unitPrice = customizationSelection.unitPriceFor(product);
 
+    final details = <Widget>[
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            flex: 7,
+            child: Text(
+              product.categoryLabel.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 11,
+                color: BuyerColors.maroon,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  tooltip: _isSaved ? 'Remove from saved' : 'Save item',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    setState(() => _isSaved = !_isSaved);
+                    widget.onSave();
+                  },
+                  icon: Icon(_isSaved ? Icons.favorite : Icons.favorite_border),
+                  color: BuyerColors.maroon,
+                ),
+                Builder(
+                  builder: (shareButtonContext) => IconButton(
+                    tooltip: 'Share product',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _shareProduct(shareButtonContext),
+                    icon: const Icon(Icons.share_outlined),
+                    color: BuyerColors.maroon,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      BuyerHeading(
+        product.name,
+        size: 22,
+        color: BuyerColors.ink,
+        weight: FontWeight.w800,
+      ),
+      const SizedBox(height: 8),
+      InkWell(
+        onTap: widget.onCreatorTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              _ArtisanAvatar(photoUrl: product.artisanPhoto),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Made by ${product.artisan}',
+                  style: const TextStyle(
+                    color: BuyerColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (widget.onCreatorTap != null)
+                const Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: BuyerColors.maroon,
+                ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            '₹$unitPrice',
+            style: const TextStyle(
+              fontSize: 23,
+              height: 1.1,
+              fontWeight: FontWeight.w800,
+              color: BuyerColors.maroon,
+            ),
+          ),
+          if (customizationSelection.additionalPrice > 0) ...[
+            const SizedBox(width: 8),
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  'includes ₹${customizationSelection.additionalPrice} customization',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: BuyerColors.body,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+      const SizedBox(height: 16),
+      const Divider(height: 1),
+      const SizedBox(height: 16),
+      const BuyerHeading('About this piece'),
+      const SizedBox(height: 8),
+      Text(
+        product.description,
+        style: const TextStyle(
+          fontSize: 14,
+          height: 1.55,
+          color: BuyerColors.body,
+        ),
+      ),
+      if (product.materials.isNotEmpty ||
+          product.dimensions.isNotEmpty ||
+          product.isFramed != null ||
+          product.isPrinted != null ||
+          product.shippingInfo.isNotEmpty) ...[
+        const SizedBox(height: 20),
+        const BuyerHeading('Product information'),
+        const SizedBox(height: 10),
+        if (product.materials.isNotEmpty)
+          _DetailLine(
+            icon: Icons.texture,
+            text: 'Materials: ${product.materials}',
+          ),
+        if (product.dimensions.isNotEmpty)
+          _DetailLine(
+            icon: Icons.straighten,
+            text: 'Dimensions: ${product.dimensions}',
+          ),
+        if (product.isFramed != null)
+          _DetailLine(
+            icon: Icons.crop_original,
+            text: 'Framed: ${product.isFramed! ? 'Yes' : 'No'}',
+          ),
+        if (product.isPrinted != null)
+          _DetailLine(
+            icon: Icons.print_outlined,
+            text: 'Printed: ${product.isPrinted! ? 'Yes' : 'No'}',
+          ),
+        if (product.shippingInfo.isNotEmpty)
+          _DetailLine(
+            icon: Icons.local_shipping_outlined,
+            text: 'Estimated shipping: ${product.shippingInfo}',
+          ),
+      ],
+      if (product.isCustomizable &&
+          product.customizations.any((c) => c.options.isNotEmpty)) ...[
+        const SizedBox(height: 10),
+        _ProductCustomizationSection(
+          product: product,
+          values: _customizationValues,
+          onChanged: _updateCustomization,
+        ),
+      ],
+      const SizedBox(height: 18),
+      const _DetailLine(
+        icon: Icons.handyman_outlined,
+        text: 'Handmade in India',
+      ),
+      if (product.isAvailable && product.stock > 0 && product.stock <= 5)
+        _DetailLine(
+          icon: Icons.inventory_2_outlined,
+          text: 'Only ${product.stock} left',
+        ),
+      const SizedBox(height: 4),
+      const Divider(height: 1),
+      const SizedBox(height: 16),
+      _ProductReviewsSection(
+        product: product,
+        reviewStream: _reviews,
+        buyerId: widget.buyerId,
+        buyerName: widget.buyerName,
+        repository: widget.buyerRepository,
+        eligibility: _reviewEligibility,
+      ),
+    ];
+
     return BuyerBackground(
+      maxWidth: PageWidth.dashboard,
       child: Scaffold(
         appBar: AppBar(
           leading: const BuyerBackButton(),
@@ -182,203 +382,31 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
             const SizedBox(width: 4),
           ],
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          children: [
-            _ProductGallery(product: product),
-            const SizedBox(height: 18),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  flex: 7,
-                  child: Text(
-                    product.categoryLabel.toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: BuyerColors.maroon,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      IconButton(
-                        tooltip: _isSaved ? 'Remove from saved' : 'Save item',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () {
-                          setState(() => _isSaved = !_isSaved);
-                          widget.onSave();
-                        },
-                        icon: Icon(
-                          _isSaved ? Icons.favorite : Icons.favorite_border,
-                        ),
-                        color: BuyerColors.maroon,
-                      ),
-                      Builder(
-                        builder: (shareButtonContext) => IconButton(
-                          tooltip: 'Share product',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _shareProduct(shareButtonContext),
-                          icon: const Icon(Icons.share_outlined),
-                          color: BuyerColors.maroon,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            BuyerHeading(
-              product.name,
-              size: 22,
-              color: BuyerColors.ink,
-              weight: FontWeight.w800,
-            ),
-            const SizedBox(height: 8),
-            InkWell(
-              onTap: widget.onCreatorTap,
-              borderRadius: BorderRadius.circular(10),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+        body: _sideBySide(context)
+            ? SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _ArtisanAvatar(photoUrl: product.artisanPhoto),
-                    const SizedBox(width: 12),
+                    Expanded(child: _ProductGallery(product: product)),
+                    const SizedBox(width: 28),
                     Expanded(
-                      child: Text(
-                        'Made by ${product.artisan}',
-                        style: const TextStyle(
-                          color: BuyerColors.ink,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: details,
                       ),
                     ),
-                    if (widget.onCreatorTap != null)
-                      const Icon(
-                        Icons.chevron_right,
-                        size: 20,
-                        color: BuyerColors.maroon,
-                      ),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '₹$unitPrice',
-                  style: const TextStyle(
-                    fontSize: 23,
-                    height: 1.1,
-                    fontWeight: FontWeight.w800,
-                    color: BuyerColors.maroon,
-                  ),
-                ),
-                if (customizationSelection.additionalPrice > 0) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: Text(
-                        'includes ₹${customizationSelection.additionalPrice} customization',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: BuyerColors.body,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                children: [
+                  _ProductGallery(product: product),
+                  const SizedBox(height: 18),
+                  ...details,
                 ],
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Divider(height: 1),
-            const SizedBox(height: 16),
-            const BuyerHeading('About this piece'),
-            const SizedBox(height: 8),
-            Text(
-              product.description,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.55,
-                color: BuyerColors.body,
               ),
-            ),
-            if (product.materials.isNotEmpty ||
-                product.dimensions.isNotEmpty ||
-                product.isFramed != null ||
-                product.isPrinted != null ||
-                product.shippingInfo.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              const BuyerHeading('Product information'),
-              const SizedBox(height: 10),
-              if (product.materials.isNotEmpty)
-                _DetailLine(
-                  icon: Icons.texture,
-                  text: 'Materials: ${product.materials}',
-                ),
-              if (product.dimensions.isNotEmpty)
-                _DetailLine(
-                  icon: Icons.straighten,
-                  text: 'Dimensions: ${product.dimensions}',
-                ),
-              if (product.isFramed != null)
-                _DetailLine(
-                  icon: Icons.crop_original,
-                  text: 'Framed: ${product.isFramed! ? 'Yes' : 'No'}',
-                ),
-              if (product.isPrinted != null)
-                _DetailLine(
-                  icon: Icons.print_outlined,
-                  text: 'Printed: ${product.isPrinted! ? 'Yes' : 'No'}',
-                ),
-              if (product.shippingInfo.isNotEmpty)
-                _DetailLine(
-                  icon: Icons.local_shipping_outlined,
-                  text: 'Estimated shipping: ${product.shippingInfo}',
-                ),
-            ],
-            if (product.isCustomizable &&
-                product.customizations.any((c) => c.options.isNotEmpty)) ...[
-              const SizedBox(height: 10),
-              _ProductCustomizationSection(
-                product: product,
-                values: _customizationValues,
-                onChanged: _updateCustomization,
-              ),
-            ],
-            const SizedBox(height: 18),
-            const _DetailLine(
-              icon: Icons.handyman_outlined,
-              text: 'Handmade in India',
-            ),
-            if (product.isAvailable && product.stock > 0 && product.stock <= 5)
-              _DetailLine(
-                icon: Icons.inventory_2_outlined,
-                text: 'Only ${product.stock} left',
-              ),
-            const SizedBox(height: 4),
-            const Divider(height: 1),
-            const SizedBox(height: 16),
-            _ProductReviewsSection(
-              product: product,
-              reviewStream: _reviews,
-              buyerId: widget.buyerId,
-              buyerName: widget.buyerName,
-              repository: widget.buyerRepository,
-              eligibility: _reviewEligibility,
-            ),
-          ],
-        ),
         bottomNavigationBar: Container(
           decoration: const BoxDecoration(
             color: BuyerColors.card,
@@ -1038,7 +1066,43 @@ class _ProductGallery extends StatefulWidget {
 }
 
 class _ProductGalleryState extends State<_ProductGallery> {
+  final _controller = PageController();
   int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Previous / next photo, for people using a mouse.
+  Widget _arrow({required bool next, required int count}) {
+    final target = _page + (next ? 1 : -1);
+    return Positioned(
+      left: next ? null : 10,
+      right: next ? 10 : null,
+      top: 0,
+      bottom: 0,
+      child: Center(
+        child: IconButton.filled(
+          tooltip: next ? 'Next photo' : 'Previous photo',
+          onPressed: target < 0 || target >= count
+              ? null
+              : () => _controller.animateToPage(
+                  target,
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                ),
+          style: IconButton.styleFrom(
+            backgroundColor: BuyerColors.card.withValues(alpha: 0.9),
+            foregroundColor: BuyerColors.maroon,
+            disabledBackgroundColor: BuyerColors.card.withValues(alpha: 0.4),
+          ),
+          icon: Icon(next ? Icons.chevron_right : Icons.chevron_left),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1066,6 +1130,7 @@ class _ProductGalleryState extends State<_ProductGallery> {
             : Stack(
                 children: [
                   PageView.builder(
+                    controller: _controller,
                     itemCount: images.length,
                     onPageChanged: (page) => setState(() => _page = page),
                     itemBuilder: (context, index) => Image.network(
@@ -1078,6 +1143,10 @@ class _ProductGalleryState extends State<_ProductGallery> {
                       errorBuilder: (_, _, _) => placeholder,
                     ),
                   ),
+                  if (images.length > 1 && _sideBySide(context)) ...[
+                    _arrow(next: false, count: images.length),
+                    _arrow(next: true, count: images.length),
+                  ],
                   if (images.length > 1)
                     Positioned(
                       left: 0,

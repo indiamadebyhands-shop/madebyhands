@@ -21,8 +21,14 @@ class HomeTab extends StatefulWidget {
   final int unreadNotificationCount;
   final VoidCallback onNotificationsTap;
 
+  /// Point the first-time tour at the search bar and the bell.
+  final GlobalKey? searchKey;
+  final GlobalKey? notificationsKey;
+
   const HomeTab({
     super.key,
+    this.searchKey,
+    this.notificationsKey,
     required this.userName,
     required this.userId,
     required this.onProductTap,
@@ -151,6 +157,8 @@ class _HomeTabState extends State<HomeTab> {
     return Scaffold(
       backgroundColor: const Color(0xFFFAF6EE),
       body: Stack(
+        // Fill the screen even when there is little to scroll.
+        fit: StackFit.expand,
         children: [
           // 1. Background frame overlay
           const Positioned.fill(child: ArchBackdrop()),
@@ -266,7 +274,10 @@ class _HomeTabState extends State<HomeTab> {
                         child: Padding(
                           key: _overlayKey, // key now lives here
                           padding: const EdgeInsets.symmetric(horizontal: 28.0),
-                          child: _buildSearchBar(),
+                          child: KeyedSubtree(
+                            key: widget.searchKey,
+                            child: _buildSearchBar(),
+                          ),
                         ),
                       ),
                     ],
@@ -397,6 +408,7 @@ class _HomeTabState extends State<HomeTab> {
             ),
             const SizedBox(width: 4),
             IconButton(
+              key: widget.notificationsKey,
               tooltip: 'Open notifications',
               onPressed: widget.onNotificationsTap,
               visualDensity: VisualDensity.compact,

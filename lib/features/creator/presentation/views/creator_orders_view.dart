@@ -15,6 +15,7 @@ import 'package:madebyhands/features/creator/presentation/widgets/dispatch_photo
 import 'package:madebyhands/features/orders/presentation/order_photo_gallery.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 import 'package:madebyhands/init_dependencies.dart';
+import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
 
 /// Replaced in tests, where the system photo picker can't open.
 @visibleForTesting
@@ -95,8 +96,18 @@ class _CreatorOrdersViewState extends State<CreatorOrdersView> {
 
         return DefaultTabController(
           length: 3,
-          child: Column(
+          // The tip and the search box scroll away, so sideways phones keep
+          // room for the orders.
+          child: NestedScrollView(
+            headerSliverBuilder: (_, _) => [SliverList.list(
             children: [
+              if (orders.isNotEmpty)
+                const FirstTimeTip(
+                  id: 'tip_orders',
+                  margin: EdgeInsets.fromLTRB(15, 10, 15, 0),
+                  text:
+                      'Answer new orders within 24 hours. Once you accept an order, you cannot reject it.',
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(15, 10, 15, 4),
                 child: TextField(
@@ -120,7 +131,15 @@ class _CreatorOrdersViewState extends State<CreatorOrdersView> {
                   ),
                 ),
               ),
+            ])],
+            body: Column(
+            children: [
               TabBar(
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  labelStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 labelColor: const Color(0xFF8B261D),
                 indicatorColor: const Color(0xFF8B261D),
                 unselectedLabelColor: AppColors.mutedText,
@@ -158,6 +177,7 @@ class _CreatorOrdersViewState extends State<CreatorOrdersView> {
                 ),
               ),
             ],
+          ),
           ),
         );
       },
@@ -602,6 +622,13 @@ class _OrderDetailSheet extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
+                if (OrderStatus.isInProgress(order.status) &&
+                    order.consignmentNumber == null)
+                  const FirstTimeTip(
+                    id: 'tip_dispatch',
+                    text:
+                        'When you ship, keep the Tracking ID ready and take 1 to 4 photos of the packed item. They protect you if the buyer reports damage.',
+                  ),
                 _infoSection('Customer Details', [
                   _infoRow('Name', order.buyerName),
                   _infoRow('Phone', order.buyerPhone),

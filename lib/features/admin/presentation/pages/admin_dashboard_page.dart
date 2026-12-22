@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/core/services/notification_routing.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
@@ -18,7 +19,9 @@ import 'package:madebyhands/features/admin/presentation/views/user_management_vi
 import 'package:madebyhands/features/admin/presentation/views/verification_view.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:madebyhands/features/guide/domain/guide_actions.dart';
 import 'package:madebyhands/features/guide/domain/guide_content.dart';
+import 'package:madebyhands/features/guide/presentation/coach_tour.dart';
 import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
 import 'package:madebyhands/features/stories/presentation/admin_stories_view.dart';
 import 'package:madebyhands/features/support/presentation/widgets/support_notification_dialog.dart';
@@ -137,7 +140,7 @@ const _sections = <_AdminSection>[
     selectedIcon: Icons.menu_book,
     view: UserGuideView(
       audiences: GuideAudience.values,
-      initialAudience: GuideAudience.admin,
+      activeAudience: GuideAudience.admin,
     ),
   ),
 ];
@@ -154,10 +157,50 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   /// not subscribe to every collection up front.
   final Set<int> _visited = {0};
 
+  final _menuKey = GlobalKey();
+  final _bellKey = GlobalKey();
+
+  late final List<TourStop> _tour = [
+    const TourStop(
+      'Welcome to the admin panel',
+      'Here is a quick look around. This page shows how MadeByHands is doing: users, revenue, visitors and carts left behind.',
+    ),
+    TourStop(
+      'Menu',
+      'Everything is in here. Your daily jobs are Verifications, Products, Orders and Support.',
+      target: _menuKey,
+    ),
+    TourStop(
+      'Notifications',
+      'New requests, orders and messages. Tap one to go straight to it.',
+      target: _bellKey,
+    ),
+    const TourStop(
+      'Need help?',
+      'Open "User guide" at the end of the menu for picture guides to every job. It also has the buyer and creator guides, for answering questions.',
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
+    guideRequests.addListener(_handleGuideRequest);
     context.read<AdminBloc>().add(AdminLoadDataRequested());
+  }
+
+  @override
+  void dispose() {
+    guideRequests.removeListener(_handleGuideRequest);
+    super.dispose();
+  }
+
+  /// "Take me there" in the user guide.
+  void _handleGuideRequest() {
+    final request = guideRequests.value;
+    if (request == null) return;
+    guideRequests.value = null;
+    if (request.audience != GuideAudience.admin) return;
+    context.read<AdminCubit>().changePage(request.adminSection);
   }
 
   void _showSnack(String message, {bool isError = false}) {
@@ -191,8 +234,30 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         builder: (context, rawIndex) {
           final selectedIndex = rawIndex.clamp(0, _sections.length - 1);
           _visited.add(selectedIndex);
-          return Scaffold(
+          // Laptops show the menu all the time, next to the page.
+          final wide = isWideScreen(context);
+          final menu = _AdminDrawer(
+            key: wide ? _menuKey : null,
+            docked: wide,
+            user: user,
+            isSuperAdmin: isSuperAdmin,
+            selectedIndex: selectedIndex,
+          );
+          return TourHost(
+            id: 'admin_tour',
+            stops: _tour,
+            onBeforeStart: () => context.read<AdminCubit>().changePage(0),
+            child: Scaffold(
             appBar: AppBar(
+              automaticallyImplyLeading: false,
+              leading: wide ? null : Builder(
+                builder: (context) => IconButton(
+                  key: _menuKey,
+                  tooltip: 'Open menu',
+                  icon: const Icon(Icons.menu),
+                  onPressed: () => Scaffold.of(context).openDrawer(),
+                ),
+              ),
               title: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -201,7 +266,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 ),
               ),
               actions: [
-                const _AdminNotificationBell(),
+                _AdminNotificationBell(key: _bellKey),
                 IconButton(
                   tooltip: 'Log out',
                   onPressed: () =>
@@ -210,12 +275,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 ),
               ],
             ),
-            drawer: _AdminDrawer(
-              user: user,
-              isSuperAdmin: isSuperAdmin,
-              selectedIndex: selectedIndex,
-            ),
-            body: IndexedStack(
+            drawer: wide ? null : menu,
+            body: Row(
+              children: [
+                if (wide) menu,
+                Expanded(
+                  key: const ValueKey('admin-page'),
+                  child: PageWidth(
+              maxWidth: PageWidth.dashboard,
+              child: IndexedStack(
               index: selectedIndex,
               children: [
                 for (var index = 0; index < _sections.length; index++)
@@ -223,6 +291,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       ? _sections[index].view
                       : const SizedBox.shrink(),
               ],
+            ),
+                  ),
+                ),
+              ],
+            ),
             ),
           );
         },
@@ -236,7 +309,12 @@ class _AdminDrawer extends StatelessWidget {
   final bool isSuperAdmin;
   final int selectedIndex;
 
+  /// Shown permanently beside the page instead of sliding over it.
+  final bool docked;
+
   const _AdminDrawer({
+    super.key,
+    required this.docked,
     required this.user,
     required this.isSuperAdmin,
     required this.selectedIndex,
@@ -245,6 +323,11 @@ class _AdminDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Drawer(
+      width: docked ? 250 : null,
+      elevation: docked ? 0 : null,
+      shape: docked
+          ? const Border(right: BorderSide(color: AppColors.outline))
+          : null,
       backgroundColor: AppColors.background,
       child: Column(
         children: [
@@ -324,6 +407,7 @@ class _AdminDrawer extends StatelessWidget {
     final isSelected = selectedIndex == index;
     final isRestricted = section.superAdminOnly && !isSuperAdmin;
     return ListTile(
+      visualDensity: docked ? const VisualDensity(vertical: -3) : null,
       leading: Icon(
         isRestricted
             ? Icons.lock_outline
@@ -354,7 +438,7 @@ class _AdminDrawer extends StatelessWidget {
       selected: isSelected,
       onTap: () {
         context.read<AdminCubit>().changePage(index);
-        Navigator.pop(context);
+        if (!docked) Navigator.pop(context);
       },
     );
   }
@@ -362,7 +446,7 @@ class _AdminDrawer extends StatelessWidget {
 
 /// Unread admin alerts (new tickets, verification and product submissions).
 class _AdminNotificationBell extends StatefulWidget {
-  const _AdminNotificationBell();
+  const _AdminNotificationBell({super.key});
 
   @override
   State<_AdminNotificationBell> createState() => _AdminNotificationBellState();

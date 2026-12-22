@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/app_scroll_behavior.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:madebyhands/core/services/notification_messaging_service.dart';
 import 'package:madebyhands/core/services/notification_routing.dart';
 import 'package:madebyhands/core/services/visit_tracker.dart';
@@ -70,49 +70,45 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ScreenUtilInit(
-      designSize: const Size(360, 690),
-      minTextAdapt: true,
-      splitScreenMode: true,
-      builder: (_, _) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'MadeByHands',
-        // The browser tints its status and navigation bars with this colour.
-        color: AppColors.background,
-        theme: AppTheme.lightThemeMode,
-        scaffoldMessengerKey: _messengerKey,
-        navigatorKey: _navigatorKey,
-        home: BlocConsumer<AuthBloc, AuthState>(
-          listener: (context, state) {
-            if (state is AuthActionFailed) _showError(state.message);
-            if (state is AuthFailure && !state.canRetrySession) {
-              _showError(state.message);
-            }
-            if (state is AuthInitial) {
-              // Close any pages opened by the previous session.
-              _navigatorKey.currentState?.popUntil((route) => route.isFirst);
-              // Stop listening to the previous user's data after sign-out.
-              context.read<BuyerBloc>().add(BuyerSessionEnded());
-              context.read<CreatorBloc>().add(CreatorSessionEnded());
-              context.read<AdminCubit>().changePage(0);
-            }
-          },
-          // A failed one-off action keeps the current screen on display.
-          buildWhen: (previous, current) => current is! AuthActionFailed,
-          builder: (context, state) => switch (state) {
-            AuthLoading() => const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            ),
-            AuthSuccess(:final user) => _homeFor(context, user),
-            AuthNeedsRoleSelection(:final tempUser) => RoleSelectionPage(
-              tempUser: tempUser,
-            ),
-            AuthFailure(:final message, :final canRetrySession)
-                when canRetrySession =>
-              _SessionErrorScreen(message: message),
-            _ => const WelcomeScreen(),
-          },
-        ),
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'MadeByHands',
+      // The browser tints its status and navigation bars with this colour.
+      color: AppColors.background,
+      theme: AppTheme.lightThemeMode,
+      scrollBehavior: const AppScrollBehavior(),
+      scaffoldMessengerKey: _messengerKey,
+      navigatorKey: _navigatorKey,
+      home: BlocConsumer<AuthBloc, AuthState>(
+        listener: (context, state) {
+          if (state is AuthActionFailed) _showError(state.message);
+          if (state is AuthFailure && !state.canRetrySession) {
+            _showError(state.message);
+          }
+          if (state is AuthInitial) {
+            // Close any pages opened by the previous session.
+            _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+            // Stop listening to the previous user's data after sign-out.
+            context.read<BuyerBloc>().add(BuyerSessionEnded());
+            context.read<CreatorBloc>().add(CreatorSessionEnded());
+            context.read<AdminCubit>().changePage(0);
+          }
+        },
+        // A failed one-off action keeps the current screen on display.
+        buildWhen: (previous, current) => current is! AuthActionFailed,
+        builder: (context, state) => switch (state) {
+          AuthLoading() => const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
+          AuthSuccess(:final user) => _homeFor(context, user),
+          AuthNeedsRoleSelection(:final tempUser) => RoleSelectionPage(
+            tempUser: tempUser,
+          ),
+          AuthFailure(:final message, :final canRetrySession)
+              when canRetrySession =>
+            _SessionErrorScreen(message: message),
+          _ => const WelcomeScreen(),
+        },
       ),
     );
   }

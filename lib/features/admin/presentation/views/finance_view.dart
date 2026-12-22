@@ -13,6 +13,7 @@ import 'package:madebyhands/features/admin/presentation/widgets/small_stat.dart'
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 import 'package:madebyhands/init_dependencies.dart';
+import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
 
 /// Super-admin finance: platform revenue and creator payout releases.
 ///
@@ -180,10 +181,22 @@ class _FinanceBodyState extends State<_FinanceBody> {
               );
             }
             final summary = _FinanceSummary(snapshot.data!.docs);
-            return TabBarView(
+            return Column(
               children: [
-                _PendingTab(summary: summary),
-                _HistoryTab(summary: summary),
+                const FirstTimeTip(
+                  id: 'tip_finance',
+                  margin: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  text:
+                      'The app does not send money. Pay the creator from your own bank first, then tap "Mark as paid" to record it.',
+                ),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _PendingTab(summary: summary),
+                      _HistoryTab(summary: summary),
+                    ],
+                  ),
+                ),
               ],
             );
           },

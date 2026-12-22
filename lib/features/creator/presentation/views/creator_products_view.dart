@@ -50,10 +50,12 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
     if (needle.isEmpty) return products;
     return products
         .where(
-          (p) => [p.name, p.category, ...p.categories, p.materials]
-              .join('\n')
-              .toLowerCase()
-              .contains(needle),
+          (p) => [
+            p.name,
+            p.category,
+            ...p.categories,
+            p.materials,
+          ].join('\n').toLowerCase().contains(needle),
         )
         .toList();
   }
@@ -275,6 +277,11 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
                   ),
                 ),
                 TabBar(
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  labelStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                   labelColor: const Color(0xFF8B261D),
                   indicatorColor: const Color(0xFF8B261D),
                   unselectedLabelColor: AppColors.mutedText,

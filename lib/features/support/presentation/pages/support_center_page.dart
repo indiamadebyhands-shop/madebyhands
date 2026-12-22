@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:intl/intl.dart';
 import 'package:madebyhands/core/constants/support_contact.dart';
 import 'package:madebyhands/core/error/failures.dart';
@@ -51,54 +52,56 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
             : const Icon(Icons.add),
         label: Text(_startingTicket ? 'Loading options' : 'Raise ticket'),
       ),
-      body: StreamBuilder<List<SupportTicket>>(
-        stream: _tickets,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Could not load tickets: ${friendlyErrorMessage(snapshot.error!)}',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final tickets = snapshot.data!;
-          if (tickets.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'No support tickets yet. Tap “Raise ticket” to get help.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    const _EmailUsLink(),
-                  ],
-                ),
-              ),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
-            itemCount: tickets.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => index == tickets.length
-                ? const Center(child: _EmailUsLink())
-                : SupportTicketTile(
-                    ticket: tickets[index],
-                    onTap: () => _openConversation(tickets[index]),
+      body: PageWidth(
+        child: StreamBuilder<List<SupportTicket>>(
+          stream: _tickets,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    'Could not load tickets: ${friendlyErrorMessage(snapshot.error!)}',
+                    textAlign: TextAlign.center,
                   ),
-          );
-        },
+                ),
+              );
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final tickets = snapshot.data!;
+            if (tickets.isEmpty) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'No support tickets yet. Tap “Raise ticket” to get help.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      const _EmailUsLink(),
+                    ],
+                  ),
+                ),
+              );
+            }
+            return ListView.separated(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
+              itemCount: tickets.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) => index == tickets.length
+                  ? const Center(child: _EmailUsLink())
+                  : SupportTicketTile(
+                      ticket: tickets[index],
+                      onTap: () => _openConversation(tickets[index]),
+                    ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -752,131 +755,133 @@ class _SupportConversationPageState extends State<SupportConversationPage> {
             ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: StreamBuilder<List<SupportMessage>>(
-              stream: _messages,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Text(friendlyErrorMessage(snapshot.error!)),
-                  );
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final messages = snapshot.data!;
-                return ListView.builder(
-                  reverse: true,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: messages.length,
-                  itemBuilder: (context, index) {
-                    final item = messages[messages.length - 1 - index];
-                    final mine = _isMine(item);
-                    final colors = Theme.of(context).colorScheme;
-                    return Align(
-                      alignment: mine
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
-                        ),
-                        child: Card(
-                          color: mine
-                              ? Color.alphaBlend(
-                                  colors.primary.withValues(alpha: 0.12),
-                                  colors.surface,
-                                )
-                              : colors.surface,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (!mine)
+      body: PageWidth(
+        child: Column(
+          children: [
+            Expanded(
+              child: StreamBuilder<List<SupportMessage>>(
+                stream: _messages,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text(friendlyErrorMessage(snapshot.error!)),
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final messages = snapshot.data!;
+                  return ListView.builder(
+                    reverse: true,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final item = messages[messages.length - 1 - index];
+                      final mine = _isMine(item);
+                      final colors = Theme.of(context).colorScheme;
+                      return Align(
+                        alignment: mine
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+                          ),
+                          child: Card(
+                            color: mine
+                                ? Color.alphaBlend(
+                                    colors.primary.withValues(alpha: 0.12),
+                                    colors.surface,
+                                  )
+                                : colors.surface,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (!mine)
+                                    Text(
+                                      item.senderRole == 'admin'
+                                          ? 'MadeByHands support'
+                                          : widget.ticket.userName,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: colors.primary,
+                                      ),
+                                    ),
+                                  Text(item.message),
+                                  const SizedBox(height: 4),
                                   Text(
-                                    item.senderRole == 'admin'
-                                        ? 'MadeByHands support'
-                                        : widget.ticket.userName,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: colors.primary,
+                                    DateFormat(
+                                      'dd MMM, hh:mm a',
+                                    ).format(item.createdAt),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: AppColors.mutedText,
                                     ),
                                   ),
-                                Text(item.message),
-                                const SizedBox(height: 4),
-                                Text(
-                                  DateFormat(
-                                    'dd MMM, hh:mm a',
-                                  ).format(item.createdAt),
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.mutedText,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
-                );
-              },
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-          if (_isOpen)
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _message,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _send(),
-                        decoration: const InputDecoration(
-                          hintText: 'Type a message',
+            if (_isOpen)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _message,
+                          minLines: 1,
+                          maxLines: 4,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _send(),
+                          decoration: const InputDecoration(
+                            hintText: 'Type a message',
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      tooltip: 'Send',
-                      onPressed: _sending ? null : _send,
-                      // Explicit, because an ambient IconTheme colour (the
-                      // buyer theme sets one) otherwise replaces the filled
-                      // button's default foreground.
-                      style: IconButton.styleFrom(
-                        foregroundColor: Theme.of(
-                          context,
-                        ).colorScheme.onPrimary,
+                      const SizedBox(width: 8),
+                      IconButton.filled(
+                        tooltip: 'Send',
+                        onPressed: _sending ? null : _send,
+                        // Explicit, because an ambient IconTheme colour (the
+                        // buyer theme sets one) otherwise replaces the filled
+                        // button's default foreground.
+                        style: IconButton.styleFrom(
+                          foregroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onPrimary,
+                        ),
+                        icon: const Icon(Icons.send),
                       ),
-                      icon: const Icon(Icons.send),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+              )
+            else
+              const SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(
+                    'This ticket is resolved.',
+                    style: TextStyle(color: AppColors.mutedText),
+                  ),
                 ),
               ),
-            )
-          else
-            const SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'This ticket is resolved.',
-                  style: TextStyle(color: AppColors.mutedText),
-                ),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

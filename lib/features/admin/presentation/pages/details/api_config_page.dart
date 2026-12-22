@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 
 class ApiConfigPage extends StatelessWidget {
@@ -8,7 +9,7 @@ class ApiConfigPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('API & Gateway Configuration')),
-      body: ListView(
+      body: PageWidth(child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           const _ConfigHeader(title: 'Razorpay Payment Gateway'),
@@ -43,7 +44,7 @@ class ApiConfigPage extends StatelessWidget {
             ),
           )
         ],
-      ),
+      )),
     );
   }
 }

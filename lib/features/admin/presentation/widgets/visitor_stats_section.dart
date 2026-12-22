@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:madebyhands/features/admin/presentation/widgets/admin_stat_grid.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/domain/entities/visitor_stats.dart';
 import 'package:madebyhands/features/admin/presentation/widgets/admin_stat_card.dart';
@@ -81,13 +82,7 @@ class _VisitorStatsSectionState extends State<VisitorStatsSection> {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 15,
-                  mainAxisSpacing: 15,
-                  childAspectRatio: 1.25,
+                AdminStatGrid(
                   children: [
                     AdminStatCard(
                       title: 'People who ever visited',

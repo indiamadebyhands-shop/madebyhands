@@ -86,9 +86,9 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
         _buildActionItem(
           icon: Icons.menu_book_outlined,
           title: 'How to use the app',
-          subtitle: 'Step-by-step help for products, orders and payouts',
+          subtitle: 'Picture guides for everything you can do',
           onTap: () => _push(
-            const UserGuidePage(initialAudience: GuideAudience.creator),
+            const UserGuidePage(activeAudience: GuideAudience.creator),
           ),
         ),
         _buildActionItem(

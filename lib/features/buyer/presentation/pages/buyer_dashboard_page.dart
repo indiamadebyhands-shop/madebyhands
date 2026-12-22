@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:madebyhands/core/services/notification_routing.dart';
@@ -35,6 +36,8 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_butto
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
 import 'package:madebyhands/features/creator/presentation/models/creator_onboarding_draft.dart';
+import 'package:madebyhands/features/guide/domain/guide_actions.dart';
+import 'package:madebyhands/features/guide/presentation/coach_tour.dart';
 import 'package:madebyhands/features/support/presentation/pages/support_center_page.dart';
 import 'package:madebyhands/features/support/presentation/widgets/support_notification_dialog.dart';
 import 'package:madebyhands/init_dependencies.dart';
@@ -72,6 +75,51 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   final ValueNotifier<String?> _shopCategory = ValueNotifier(null);
   final ValueNotifier<String?> _shopSearch = ValueNotifier(null);
 
+  final _searchKey = GlobalKey();
+  final _bellKey = GlobalKey();
+  final _shopTabKey = GlobalKey();
+  final _wishlistTabKey = GlobalKey();
+  final _cartTabKey = GlobalKey();
+  final _accountTabKey = GlobalKey();
+
+  late final List<TourStop> _tour = [
+    const TourStop(
+      'Welcome to MadeByHands!',
+      'Here is a quick look around. It takes less than a minute.',
+    ),
+    TourStop(
+      'Search for anything',
+      'Type a product or a category. Scroll down on this page to browse all categories.',
+      target: _searchKey,
+    ),
+    TourStop(
+      'Shop',
+      'See every product, filter by category, and visit creators\' stores.',
+      target: _shopTabKey,
+    ),
+    TourStop(
+      'Wishlist',
+      'Tap the heart on any product and it is kept here for later.',
+      target: _wishlistTabKey,
+    ),
+    TourStop(
+      'Cart',
+      'Everything you are about to buy. You can buy from many creators and pay once.',
+      target: _cartTabKey,
+    ),
+    TourStop(
+      'Notifications',
+      'New products in the categories you like show up here.',
+      target: _bellKey,
+    ),
+    TourStop(
+      'Account',
+      'Track orders, reorder, save addresses, get help or start selling. '
+          'Tap "How to use the app" there whenever you are stuck.',
+      target: _accountTabKey,
+    ),
+  ];
+
   void _pushOnce(Route<void> route) {
     if (_navigationTransitionInProgress || !mounted) return;
     _navigationTransitionInProgress = true;
@@ -99,6 +147,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
     _restoreReadNotifications();
     _checkCreatorProfileCompletion();
     buyerTapRequests.addListener(_handleNotificationTap);
+    guideRequests.addListener(_handleGuideRequest);
     // A push that opened the app may already be waiting.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _handleNotificationTap(),
@@ -183,6 +232,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   @override
   void dispose() {
     buyerTapRequests.removeListener(_handleNotificationTap);
+    guideRequests.removeListener(_handleGuideRequest);
     _shopCategory.dispose();
     _shopSearch.dispose();
     _navigationCubit.close();
@@ -393,8 +443,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
         duration: const Duration(seconds: 5),
         action: SnackBarAction(
           label: 'View cart',
-          onPressed: () =>
-              buyerTapRequests.value = BuyerTapTarget.cart,
+          onPressed: () => buyerTapRequests.value = BuyerTapTarget.cart,
         ),
       ),
     );
@@ -414,6 +463,63 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
         _openNotifications();
     }
   }
+
+  /// "Take me there" in the user guide.
+  void _handleGuideRequest() {
+    final request = guideRequests.value;
+    if (request == null || !mounted) return;
+    guideRequests.value = null;
+    switch (request) {
+      case GuideDestination.shop:
+        _selectTab(1);
+      case GuideDestination.wishlist:
+        _selectTab(2);
+      case GuideDestination.cart:
+        _selectTab(buyerCartTabIndex);
+      case GuideDestination.buyerProfile:
+        _selectTab(4);
+      case GuideDestination.buyerOrders:
+        _openOrders();
+      case GuideDestination.addresses:
+        _openAddresses();
+      case GuideDestination.buyerSupport:
+        _openSupport();
+      default:
+        break;
+    }
+  }
+
+  void _openOrders() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => OrderHistoryPage(
+        userId: _currentUser.uid,
+        repository: context.read<BuyerBloc>().repository,
+        onReorder: _reorder,
+      ),
+    ),
+  );
+
+  void _openAddresses() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SavedAddressesPage(
+        userId: _currentUser.uid,
+        repository: context.read<BuyerBloc>().repository,
+      ),
+    ),
+  );
+
+  void _openSupport() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BuyerBackground(
+        child: SupportCenterPage(
+          user: _currentUser,
+          repository: serviceLocator(),
+          backButton: const BuyerBackButton(),
+          pageWrapper: (page) => BuyerBackground(child: page),
+        ),
+      ),
+    ),
+  );
 
   void _openShop() {
     _selectTab(1);
@@ -447,6 +553,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
         builder: (_) => BlocProvider.value(
           value: buyerBloc,
           child: BuyerBackground(
+            maxWidth: PageWidth.grid,
             child: Scaffold(
               appBar: AppBar(
                 leading: const BuyerBackButton(),
@@ -472,6 +579,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
         builder: (_) => BlocProvider.value(
           value: buyerBloc,
           child: BuyerBackground(
+            maxWidth: PageWidth.grid,
             child: Scaffold(
               appBar: AppBar(
                 leading: const BuyerBackButton(),
@@ -743,14 +851,9 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                       userId: _currentUser.uid,
                       onProductTap: _openProduct,
                       selectedAddress: _selectedAddress,
-                      onAddressTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => SavedAddressesPage(
-                            userId: _currentUser.uid,
-                            repository: context.read<BuyerBloc>().repository,
-                          ),
-                        ),
-                      ),
+                      searchKey: _searchKey,
+                      notificationsKey: _bellKey,
+                      onAddressTap: _openAddresses,
                       onBrowseAll: _openShop,
                       onSearchSubmitted: _openShopSearch,
                       onCategoryTap: _openShopCategory,
@@ -807,36 +910,9 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                           ),
                         ),
                       ),
-                      onOrders: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => OrderHistoryPage(
-                            userId: _currentUser.uid,
-                            repository: context.read<BuyerBloc>().repository,
-                            onReorder: _reorder,
-                          ),
-                        ),
-                      ),
-                      onAddresses: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => SavedAddressesPage(
-                            userId: _currentUser.uid,
-                            repository: context.read<BuyerBloc>().repository,
-                          ),
-                        ),
-                      ),
-                      onSupport: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => BuyerBackground(
-                            child: SupportCenterPage(
-                              user: _currentUser,
-                              repository: serviceLocator(),
-                              backButton: const BuyerBackButton(),
-                              pageWrapper: (page) =>
-                                  BuyerBackground(child: page),
-                            ),
-                          ),
-                        ),
-                      ),
+                      onOrders: _openOrders,
+                      onAddresses: _openAddresses,
+                      onSupport: _openSupport,
                       onLogout: widget.onLogout,
                     ),
                   ),
@@ -844,101 +920,118 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
 
                 final safeIndex = selectedIndex.clamp(0, pages.length - 1);
 
-                return Scaffold(
-                  backgroundColor: BuyerColors.paper,
-                  body: IndexedStack(index: safeIndex, children: pages),
-                  // The bar picks up the Home arch's look: the same cream,
-                  // a gold hairline along its top edge, and a solid maroon
-                  // pill behind the selected tab.
-                  bottomNavigationBar: Container(
-                    padding: const EdgeInsets.only(top: 1.2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDDB98A),
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(20),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(
-                            0xFF6B1D1D,
-                          ).withValues(alpha: 0.10),
-                          blurRadius: 14,
-                          offset: const Offset(0, -3),
+                return TourHost(
+                  id: 'buyer_tour',
+                  stops: _tour,
+                  onBeforeStart: () => _selectTab(0),
+                  child: Scaffold(
+                    backgroundColor: BuyerColors.paper,
+                    body: IndexedStack(index: safeIndex, children: pages),
+                    // The bar picks up the Home arch's look: the same cream,
+                    // a gold hairline along its top edge, and a solid maroon
+                    // pill behind the selected tab.
+                    bottomNavigationBar: Container(
+                      padding: const EdgeInsets.only(top: 1.2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDDB98A),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(20),
                         ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF6B1D1D,
+                            ).withValues(alpha: 0.10),
+                            blurRadius: 14,
+                            offset: const Offset(0, -3),
+                          ),
+                        ],
                       ),
-                      child: NavigationBarTheme(
-                        data: NavigationBarThemeData(
-                          height: 78,
-                          elevation: 0,
-                          backgroundColor: const Color(0xFFFCF0DE),
-                          surfaceTintColor: Colors.transparent,
-                          shadowColor: Colors.transparent,
-                          indicatorColor: const Color(0xFF8B261D),
-                          iconTheme: WidgetStateProperty.resolveWith((states) {
-                            return IconThemeData(
-                              color: states.contains(WidgetState.selected)
-                                  ? const Color(0xFFFCF0DE)
-                                  : const Color(
-                                      0xFF8B261D,
-                                    ).withValues(alpha: 0.86),
-                            );
-                          }),
-                          labelTextStyle: WidgetStateProperty.resolveWith((
-                            states,
-                          ) {
-                            return GoogleFonts.montserrat(
-                              fontSize: 11.5,
-                              fontWeight: states.contains(WidgetState.selected)
-                                  ? FontWeight.bold
-                                  : FontWeight.w600,
-                              color: states.contains(WidgetState.selected)
-                                  ? const Color(0xFF8B261D)
-                                  : const Color(
-                                      0xFF8B261D,
-                                    ).withValues(alpha: 0.86),
-                            );
-                          }),
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(20),
                         ),
-                        child: NavigationBar(
-                          height: 78,
-                          selectedIndex: safeIndex,
-                          onDestinationSelected: _selectTab,
-                          destinations: const [
-                            NavigationDestination(
-                              icon: Icon(Icons.home_outlined),
-                              selectedIcon: Icon(Icons.home),
-                              label: 'Home',
-                            ),
-                            NavigationDestination(
-                              icon: Icon(Icons.search),
-                              selectedIcon: Icon(Icons.search),
-                              label: 'Shop',
-                            ),
-                            NavigationDestination(
-                              icon: Icon(Icons.favorite_border),
-                              selectedIcon: Icon(Icons.favorite),
-                              label: 'Wishlist',
-                            ),
-                            NavigationDestination(
-                              icon: _CartBadge(
-                                icon: Icons.shopping_bag_outlined,
+                        child: NavigationBarTheme(
+                          data: NavigationBarThemeData(
+                            height: 78,
+                            elevation: 0,
+                            backgroundColor: const Color(0xFFFCF0DE),
+                            surfaceTintColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            indicatorColor: const Color(0xFF8B261D),
+                            iconTheme: WidgetStateProperty.resolveWith((
+                              states,
+                            ) {
+                              return IconThemeData(
+                                color: states.contains(WidgetState.selected)
+                                    ? const Color(0xFFFCF0DE)
+                                    : const Color(
+                                        0xFF8B261D,
+                                      ).withValues(alpha: 0.86),
+                              );
+                            }),
+                            labelTextStyle: WidgetStateProperty.resolveWith((
+                              states,
+                            ) {
+                              return GoogleFonts.montserrat(
+                                fontSize: 11.5,
+                                fontWeight:
+                                    states.contains(WidgetState.selected)
+                                    ? FontWeight.bold
+                                    : FontWeight.w600,
+                                color: states.contains(WidgetState.selected)
+                                    ? const Color(0xFF8B261D)
+                                    : const Color(
+                                        0xFF8B261D,
+                                      ).withValues(alpha: 0.86),
+                              );
+                            }),
+                          ),
+                          child: ColoredBox(
+                            color: const Color(0xFFFCF0DE),
+                            child: PageWidth(
+                              child: NavigationBar(
+                                height: 78,
+                                selectedIndex: safeIndex,
+                                onDestinationSelected: _selectTab,
+                                destinations: [
+                                  const NavigationDestination(
+                                    icon: Icon(Icons.home_outlined),
+                                    selectedIcon: Icon(Icons.home),
+                                    label: 'Home',
+                                  ),
+                                  NavigationDestination(
+                                    key: _shopTabKey,
+                                    icon: const Icon(Icons.search),
+                                    selectedIcon: const Icon(Icons.search),
+                                    label: 'Shop',
+                                  ),
+                                  NavigationDestination(
+                                    key: _wishlistTabKey,
+                                    icon: const Icon(Icons.favorite_border),
+                                    selectedIcon: const Icon(Icons.favorite),
+                                    label: 'Wishlist',
+                                  ),
+                                  NavigationDestination(
+                                    key: _cartTabKey,
+                                    icon: const _CartBadge(
+                                      icon: Icons.shopping_bag_outlined,
+                                    ),
+                                    selectedIcon: const _CartBadge(
+                                      icon: Icons.shopping_bag,
+                                    ),
+                                    label: 'Cart',
+                                  ),
+                                  NavigationDestination(
+                                    key: _accountTabKey,
+                                    icon: const Icon(Icons.person_outline),
+                                    selectedIcon: const Icon(Icons.person),
+                                    label: 'Account',
+                                  ),
+                                ],
                               ),
-                              selectedIcon: _CartBadge(
-                                icon: Icons.shopping_bag,
-                              ),
-                              label: 'Cart',
                             ),
-                            NavigationDestination(
-                              icon: Icon(Icons.person_outline),
-                              selectedIcon: Icon(Icons.person),
-                              label: 'Account',
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),

@@ -1,5 +1,6 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/core/constants/product_categories.dart';
@@ -257,6 +258,7 @@ class _SearchTabState extends State<SearchTab>
   Widget build(BuildContext context) {
     super.build(context);
     return BuyerBackground(
+      maxWidth: PageWidth.grid,
       child: BlocBuilder<BuyerBloc, BuyerState>(
         buildWhen: (previous, current) =>
             previous.products != current.products ||
@@ -336,49 +338,51 @@ class _SearchTabState extends State<SearchTab>
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        OutlinedButton.icon(
-                          onPressed: _openCategoryFilter,
-                          icon: const Icon(Icons.tune, size: 18),
-                          label: Text(
-                            _selectedCategories.isEmpty
-                                ? 'Filter'
-                                : 'Filter (${_selectedCategories.length})',
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            side: const BorderSide(
-                              color: BuyerColors.gold,
-                              width: 1.1,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        InStockFilterChip(
-                          selected: _inStockOnly,
-                          onChanged: (value) =>
-                              setState(() => _inStockOnly = value),
-                        ),
-                        if (_selectedCategories.isNotEmpty) ...[
-                          const SizedBox(width: 2),
-                          TextButton(
-                            onPressed: () =>
-                                setState(_selectedCategories.clear),
-                            child: const Text('Clear'),
-                          ),
-                        ],
-                        const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            '${products.length} ${products.length == 1 ? 'piece' : 'pieces'}',
-                            textAlign: TextAlign.end,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: BuyerColors.body,
-                            ),
+                          child: Wrap(
+                            spacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: _openCategoryFilter,
+                                icon: const Icon(Icons.tune, size: 18),
+                                label: Text(
+                                  _selectedCategories.isEmpty
+                                      ? 'Filter'
+                                      : 'Filter (${_selectedCategories.length})',
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 40),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  side: const BorderSide(
+                                    color: BuyerColors.gold,
+                                    width: 1.1,
+                                  ),
+                                ),
+                              ),
+                              InStockFilterChip(
+                                selected: _inStockOnly,
+                                onChanged: (value) =>
+                                    setState(() => _inStockOnly = value),
+                              ),
+                              if (_selectedCategories.isNotEmpty)
+                                TextButton(
+                                  onPressed: () =>
+                                      setState(_selectedCategories.clear),
+                                  child: const Text('Clear'),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${products.length} ${products.length == 1 ? 'piece' : 'pieces'}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: BuyerColors.body,
                           ),
                         ),
                       ],

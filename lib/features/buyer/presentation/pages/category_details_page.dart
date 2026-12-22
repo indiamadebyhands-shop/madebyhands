@@ -328,8 +328,8 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: products.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 240,
                 crossAxisSpacing: 14,
                 mainAxisSpacing: 16,
                 childAspectRatio: 0.65,

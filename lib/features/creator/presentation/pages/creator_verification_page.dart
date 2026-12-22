@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:madebyhands/core/constants/image_upload.dart';
@@ -151,7 +152,7 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
       appBar: AppBar(
         title: const Text('Get verified', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
-      body: BlocConsumer<CreatorBloc, CreatorState>(
+      body: PageWidth(child: BlocConsumer<CreatorBloc, CreatorState>(
         listenWhen: (previous, current) =>
             previous.actionId != current.actionId &&
             current.action == CreatorAction.submitVerification &&
@@ -328,7 +329,7 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
             ),
           );
         },
-      ),
+      )),
     );
   }
 }
@@ -355,7 +356,7 @@ class _VerifiedDocumentsView extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Verification documents', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
-      body: SingleChildScrollView(
+      body: PageWidth(child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -410,7 +411,7 @@ class _VerifiedDocumentsView extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

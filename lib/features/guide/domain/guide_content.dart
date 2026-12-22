@@ -105,28 +105,38 @@ const _buyerGuide = <GuideSection>[
       'Tap the share icon to send the product link to anyone.',
     ]),
   ]),
-  GuideSection('Buying', Icons.shopping_cart_outlined, [
+  GuideSection('Cart and payment', Icons.shopping_cart_outlined, [
     GuideTopic('Customise a product', [
       'If a product can be customised, its choices are under "Customize this product".',
       'Pick what you want. Any extra price is added straight away.',
     ], note: 'Choices are optional. The creator sees what you picked.'),
-    GuideTopic('Add to cart or buy now', [
-      'Tap "Add to cart" to keep shopping, or "Buy now" to go straight to payment.',
-      'In Cart, use + and − to change the quantity, or remove an item.',
-      'Tap "Review and place order" when you are ready.',
-    ], note: 'You cannot add more than the creator has in stock. If you leave items in your cart, we may send you one reminder.'),
+    GuideTopic(
+      'Add to cart or buy now',
+      [
+        'Tap "Add to cart" to keep shopping, or "Buy now" to go straight to payment.',
+        'In Cart, use + and − to change the quantity, or remove an item.',
+        'Tap "Review and place order" when you are ready.',
+      ],
+      note:
+          'You cannot add more than the creator has in stock. If you leave items in your cart, we may send you one reminder.',
+    ),
     GuideTopic('Add a delivery address', [
       'Open Account, then "Saved addresses", then "Add address". You can also add one at checkout.',
       'Type your PIN code and the city and state fill in for you, or tap "Use my current location".',
       'Check the details, then tap "Save address".',
       'Use the menu on an address to edit it, delete it or make it your default.',
     ]),
-    GuideTopic('Pay for your order', [
-      'Choose the delivery address and check the order summary.',
-      'Tap "Pay securely" and pay by UPI, card or net banking through Razorpay.',
-      'Wait on the screen until the order is confirmed.',
-      'If you paid but the order was not confirmed, tap "Retry order confirmation". Do not pay again.',
-    ], note: 'A platform fee is added for each creator in your cart. You see the exact amount before you pay. We never ask for your OTP, UPI PIN or card details.'),
+    GuideTopic(
+      'Pay for your order',
+      [
+        'Choose the delivery address and check the order summary.',
+        'Tap "Pay securely" and pay by UPI, card or net banking through Razorpay.',
+        'Wait on the screen until the order is confirmed.',
+        'If you paid but the order was not confirmed, tap "Retry order confirmation". Do not pay again.',
+      ],
+      note:
+          'A platform fee is added for each creator in your cart. You see the exact amount before you pay. We never ask for your OTP, UPI PIN or card details.',
+    ),
     GuideTopic('Buying from more than one creator', [
       'You pay once, and each creator\'s items become a separate order.',
       'Each order is shipped and tracked on its own.',
@@ -152,10 +162,15 @@ const _buyerGuide = <GuideSection>[
       'There is no cancel button in the app.',
       'Before the order is dispatched, write to $supportEmail with your order number and we will ask the creator to stop it.',
     ], note: 'An order cannot be cancelled after it is dispatched.'),
-    GuideTopic('If the creator rejects your order', [
-      'You get a notification, and the reason is shown on the order.',
-      'Your full payment, including the platform fee, is refunded to the way you paid.',
-    ], note: 'Refunds usually take 5 to 7 working days. Your bank may take a little longer to show it.'),
+    GuideTopic(
+      'If the creator rejects your order',
+      [
+        'You get a notification, and the reason is shown on the order.',
+        'Your full payment, including the platform fee, is refunded to the way you paid.',
+      ],
+      note:
+          'Refunds usually take 5 to 7 working days. Your bank may take a little longer to show it.',
+    ),
     GuideTopic('If the item is damaged or wrong', [
       'Tell us within 24 hours of delivery. Open Account, then "Help & support", tap "Raise ticket" and choose the order.',
       'Take photos of the item and its packaging. You can email them to $supportEmail with your order number.',
@@ -210,17 +225,22 @@ const _creatorGuide = <GuideSection>[
     ]),
     GuideTopic('Get verified', [
       'You must be verified before you can add products.',
-      'Tap the verification card on your Dashboard, or open Profile, then "Get verified".',
+      'Tap "Get verified" in the checklist on your Dashboard, or in Profile.',
       'Fill in your details and add a recent photo of you and your PAN card or government ID.',
       'Agree to the Terms and Conditions and tap "Submit for verification".',
       'Your Dashboard shows when it is approved. If it is not approved, read the reason and submit again.',
     ], note: 'Only the MadeByHands team can see your documents.'),
-    GuideTopic('Add your payout details', [
-      'Open Profile, then "Payout details".',
-      'Enter your bank account, branch and IFSC code. You can add your UPI ID too.',
-      'Add your PAN. It is needed before your first payout.',
-      'Check everything carefully and save.',
-    ], note: 'You can list products without this, but you cannot be paid until it is filled in.'),
+    GuideTopic(
+      'Add your payout details',
+      [
+        'Open Profile, then "Payout details".',
+        'Enter your bank account, branch and IFSC code. You can add your UPI ID too.',
+        'Add your PAN. It is needed before your first payout.',
+        'Check everything carefully and save.',
+      ],
+      note:
+          'You can list products without this, but you cannot be paid until it is filled in.',
+    ),
     GuideTopic('Change your profile or banner', [
       'Open Profile, then "Edit creator profile".',
       'Under the banner, tap "Replace" to choose a new picture or "Remove" to delete it. Tapping the picture only previews it.',
@@ -238,13 +258,18 @@ const _creatorGuide = <GuideSection>[
     ]),
   ]),
   GuideSection('Your products', Icons.inventory_2_outlined, [
-    GuideTopic('Add a product', [
-      'Open Products and tap "Add product".',
-      'Add 2 to 6 clear photos.',
-      'Fill in the name, description, price, stock, category (up to 2), materials, dimensions and shipping time.',
-      'For paintings, say whether it is framed and whether it is printed.',
-      'Tap "Submit for review".',
-    ], note: 'If you go back before finishing, your work is saved on this phone and comes back when you open "Add product" again. Tap "Start over" for an empty form.'),
+    GuideTopic(
+      'Add a product',
+      [
+        'Open Products and tap "Add product".',
+        'Add 2 to 6 clear photos.',
+        'Fill in the name, description, price, stock, category (up to 2), materials, dimensions and shipping time.',
+        'For paintings, say whether it is framed and whether it is printed.',
+        'Tap "Submit for review".',
+      ],
+      note:
+          'If you go back before finishing, your work is saved on this phone and comes back when you open "Add product" again. Tap "Start over" for an empty form.',
+    ),
     GuideTopic('Offer customisation', [
       'In the product form, choose "Yes" under "Is this product customizable?".',
       'Add up to 5 customisations, such as size or colour.',
@@ -255,14 +280,23 @@ const _creatorGuide = <GuideSection>[
       'Approved: buyers can see and buy it.',
       'Rejected: read the reason on the product, then choose "Edit & resubmit" from its menu.',
     ]),
-    GuideTopic('Change stock', [
-      'Tap the three dots on the product and choose "Update stock".',
-      'Enter how many you have. This does not need approval.',
-    ], note: 'Stock goes down by itself when someone buys. At 0 the product shows as out of stock.'),
-    GuideTopic('Edit a product', [
-      'Tap the three dots and choose "Edit (needs re-approval)".',
-      'Make your changes and tap "Save & send for review".',
-    ], note: 'Buyers cannot see the product again until the change is approved.'),
+    GuideTopic(
+      'Change stock',
+      [
+        'Tap the three dots on the product and choose "Update stock".',
+        'Enter how many you have. This does not need approval.',
+      ],
+      note:
+          'Stock goes down by itself when someone buys. At 0 the product shows as out of stock.',
+    ),
+    GuideTopic(
+      'Edit a product',
+      [
+        'Tap the three dots and choose "Edit (needs re-approval)".',
+        'Make your changes and tap "Save & send for review".',
+      ],
+      note: 'Buyers cannot see the product again until the change is approved.',
+    ),
     GuideTopic('Hide, share or delete a product', [
       '"Unpublish" hides it from buyers and "Publish" brings it back.',
       '"Share" sends its link to anyone.',
@@ -274,22 +308,37 @@ const _creatorGuide = <GuideSection>[
     ]),
   ]),
   GuideSection('Your orders', Icons.shopping_bag_outlined, [
-    GuideTopic('Accept or reject a new order', [
-      'Open Orders. New orders are in the "New" tab.',
-      'Tap "Accept" only if you can make and ship it, then confirm.',
-      'Tap "Reject" if you cannot, and give the buyer a reason. The buyer gets a full refund and the stock goes back up.',
-    ], note: 'You cannot reject an order after accepting it. Please answer every new order within 24 hours.'),
-    GuideTopic('Move an order forward', [
-      'Open the order from the "Active" tab. The button at the bottom always shows the next step.',
-      'Mark it as Processing while you prepare it.',
-      'Pack it well, then mark it as In-Transit when you hand it to the courier.',
-      'Mark it as Shipped, and as delivered only once the buyer has received it.',
-    ], note: 'The buyer is told when the order is confirmed, on its way and delivered. "Delivered" cannot be undone.'),
-    GuideTopic('Add tracking details', [
-      'When you mark an order as In-Transit, enter the Tracking ID twice.',
-      'Choose the courier partner.',
-      'Add 1 to 4 photos of the packed item, then tap "Confirm & Move to In-Transit".',
-    ], note: 'The buyer sees these photos. They protect you if there is a damage claim.'),
+    GuideTopic(
+      'Accept or reject a new order',
+      [
+        'Open Orders. New orders are in the "New" tab.',
+        'Tap "Accept" only if you can make and ship it, then confirm.',
+        'Tap "Reject" if you cannot, and give the buyer a reason. The buyer gets a full refund and the stock goes back up.',
+      ],
+      note:
+          'You cannot reject an order after accepting it. Please answer every new order within 24 hours.',
+    ),
+    GuideTopic(
+      'Move an order forward',
+      [
+        'Open the order from the "Active" tab. The button at the bottom always shows the next step.',
+        'Mark it as Processing while you prepare it.',
+        'Pack it well, then mark it as In-Transit when you hand it to the courier.',
+        'Mark it as Shipped, and as delivered only once the buyer has received it.',
+      ],
+      note:
+          'The buyer is told when the order is confirmed, on its way and delivered. "Delivered" cannot be undone.',
+    ),
+    GuideTopic(
+      'Add tracking details',
+      [
+        'When you mark an order as In-Transit, enter the Tracking ID twice.',
+        'Choose the courier partner.',
+        'Add 1 to 4 photos of the packed item, then tap "Confirm & Move to In-Transit".',
+      ],
+      note:
+          'The buyer sees these photos. They protect you if there is a damage claim.',
+    ),
     GuideTopic('Find an order or its details', [
       'Search in Orders by order number, buyer name, product or Tracking ID.',
       'Tap an order to see the buyer\'s phone, address and items.',
@@ -319,16 +368,21 @@ const _creatorGuide = <GuideSection>[
       'Press and hold a notification to select and delete it.',
     ]),
     GuideTopic('Get help', [
-      'Tap the question mark at the top of any tab, then "Raise ticket".',
+      'Tap the question mark at the top of any tab, choose "Contact support", then tap "Raise ticket".',
       'Choose a product, an order or "Other", then describe the problem.',
       'Our team replies in the same chat.',
     ], note: 'You can also email $supportEmail.'),
-    GuideTopic('If you get a warning', [
-      'First warning: read the reason and fix it within 24 hours.',
-      'Second warning: your store and products are hidden and you cannot add products.',
-      'If it is still not fixed, the account can be suspended.',
-      'Tap the warning icon at the top left to read the reason again.',
-    ], note: 'If your products were hidden, publish them again yourself after the warning is cleared.'),
+    GuideTopic(
+      'If you get a warning',
+      [
+        'First warning: read the reason and fix it within 24 hours.',
+        'Second warning: your store and products are hidden and you cannot add products.',
+        'If it is still not fixed, the account can be suspended.',
+        'Tap the warning icon at the top left to read the reason again.',
+      ],
+      note:
+          'If your products were hidden, publish them again yourself after the warning is cleared.',
+    ),
     GuideTopic('Read our terms and privacy policy', [
       'Open Profile, then "Terms & conditions" or "Privacy policy".',
     ]),
@@ -345,7 +399,7 @@ const _creatorGuide = <GuideSection>[
 const _adminGuide = <GuideSection>[
   GuideSection('The basics', Icons.dashboard_outlined, [
     GuideTopic('Find your way around', [
-      'Tap the menu icon at the top left to open any section.',
+      'Open any section from the menu. On a phone, tap the menu icon at the top left. On a laptop the menu is always open.',
       'Tap the bell for new verifications, products, orders and support messages. Tapping one opens the right section.',
       'Log out with the icon at the top right.',
     ]),
@@ -354,28 +408,42 @@ const _adminGuide = <GuideSection>[
       'Only super admins can open Payouts & Finance and Activity Logs, change fees, and give or remove admin access.',
       'Your role is shown at the top of the menu.',
     ]),
-    GuideTopic('Read the Overview', [
-      'Platform status: users, creators, pending verifications and revenue.',
-      'Visitors: how many people opened the website or app.',
-      'Carts left behind: buyers who left items in their cart, who they are and whether a reminder was sent.',
-      'Pull down to refresh.',
-    ], note: 'A cart counts as forgotten after a day with no change. Each one gets one automatic reminder at around 7 pm.'),
+    GuideTopic(
+      'Read the Overview',
+      [
+        'Platform status: users, creators, pending verifications and revenue.',
+        'Visitors: how many people opened the website or app.',
+        'Carts left behind: buyers who left items in their cart, who they are and whether a reminder was sent.',
+        'Pull down to refresh.',
+      ],
+      note:
+          'A cart counts as forgotten after a day with no change. Each one gets one automatic reminder at around 7 pm.',
+    ),
   ]),
   GuideSection('Creators and products', Icons.verified_user_outlined, [
-    GuideTopic('Verify a creator', [
-      'Open Verifications. New requests are in "Pending".',
-      'Tap "Review documents" and compare the photo, ID, name and address.',
-      'Tap "Verify" if all is well, or "Reject" and write a reason the creator can act on.',
-    ], note: 'You can "Revoke" a verified creator later. Their products are then hidden from buyers.'),
+    GuideTopic(
+      'Verify a creator',
+      [
+        'Open Verifications. New requests are in "Pending".',
+        'Tap "Review documents" and compare the photo, ID, name and address.',
+        'Tap "Verify" if all is well, or "Reject" and write a reason the creator can act on.',
+      ],
+      note:
+          'You can "Revoke" a verified creator later. Their products are then hidden from buyers.',
+    ),
     GuideTopic('Approve or reject a product', [
       'Open Products. New ones are in "Pending". Search by product, creator or category.',
       'Open the product and check its photos, price, description and options. For an edited product, the old values are shown too.',
       'Approve it to put it on sale, or reject it with a reason.',
     ], note: 'You can also reject a live product. It is taken off sale at once.'),
-    GuideTopic('Manage categories', [
-      'Open Categories to add or delete a category.',
-      '"Reset to defaults" replaces the whole list with the original one.',
-    ], note: 'Products keep their category even if you delete it from the list.'),
+    GuideTopic(
+      'Manage categories',
+      [
+        'Open Categories to add or delete a category.',
+        '"Reset to defaults" replaces the whole list with the original one.',
+      ],
+      note: 'Products keep their category even if you delete it from the list.',
+    ),
   ]),
   GuideSection('Orders and money', Icons.receipt_long_outlined, [
     GuideTopic('Follow an order', [
@@ -405,13 +473,18 @@ const _adminGuide = <GuideSection>[
       'Search by name, email or phone.',
       'Tap the three dots and choose "View profile" to see more.',
     ], note: '"Deactivated by the user" means they paused their own account.'),
-    GuideTopic('Warn or suspend someone', [
-      'Tap the three dots next to the person.',
-      'For a creator, "Start staged warnings" sends a first warning. The second hides their store. The third suspends the account.',
-      '"Suspend immediately" skips the warnings. Use it only for serious cases.',
-      'Always write a clear reason. The person can read it.',
-      '"Clear warning" or "Reinstate user" undoes it.',
-    ], note: 'After you clear it, the creator must publish the hidden products again.'),
+    GuideTopic(
+      'Warn or suspend someone',
+      [
+        'Tap the three dots next to the person.',
+        'For a creator, "Start staged warnings" sends a first warning. The second hides their store. The third suspends the account.',
+        '"Suspend immediately" skips the warnings. Use it only for serious cases.',
+        'Always write a clear reason. The person can read it.',
+        '"Clear warning" or "Reinstate user" undoes it.',
+      ],
+      note:
+          'After you clear it, the creator must publish the hidden products again.',
+    ),
     GuideTopic('Answer support tickets', [
       'Open Support and tap a ticket to reply in the chat.',
       'When the problem is solved, tap the tick at the top to mark it as resolved.',
@@ -429,9 +502,14 @@ const _adminGuide = <GuideSection>[
       'Keep "Visible to everyone" on to show it on every home screen.',
       'If you leave before finishing a new entry, it is kept as a draft. Tap it to carry on.',
     ]),
-    GuideTopic('Send an announcement', [
-      'Open Announcements, write a short title and message, and tap "Send to everyone".',
-    ], note: 'It goes to every phone that has the app and cannot be taken back. Read it twice first.'),
+    GuideTopic(
+      'Send an announcement',
+      [
+        'Open Announcements, write a short title and message, and tap "Send to everyone".',
+      ],
+      note:
+          'It goes to every phone that has the app and cannot be taken back. Read it twice first.',
+    ),
     GuideTopic('See who changed what (super admin)', [
       'Open Activity Logs to see what admins and managers changed, and when.',
       'Search, or filter by category.',

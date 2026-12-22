@@ -49,7 +49,7 @@ void main() {
   testWidgets('on a wide screen the home content stays inside the arch', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'guide_seen_buyer_tour': true});
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -89,7 +89,7 @@ void main() {
   testWidgets('the arch and the logo start below the status bar', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'guide_seen_buyer_tour': true});
     tester.view.physicalSize = const Size(412, 900);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 40);
@@ -131,7 +131,7 @@ void main() {
   testWidgets('the other tabs sit below a scalloped pink header', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'guide_seen_buyer_tour': true});
     tester.view.physicalSize = const Size(412, 900);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 40);

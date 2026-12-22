@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
@@ -43,7 +44,7 @@ class _AdminManagementPageState extends State<AdminManagementPage> {
               label: const Text('Grant access'),
             )
           : null,
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      body: PageWidth(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: _staff,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -152,7 +153,7 @@ class _AdminManagementPageState extends State<AdminManagementPage> {
             },
           );
         },
-      ),
+      )),
     );
   }
 

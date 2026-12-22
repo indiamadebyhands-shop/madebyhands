@@ -74,9 +74,6 @@ class Product {
   /// stock into [isAvailable]; [stock] is checked too for sample data.
   bool get inStock => isAvailable && stock > 0;
 
-  /// Orders weigh more than wishlist saves when ranking the home feed.
-  int get popularityScore => orderCount * 3 + wishlistCount;
-
   /// Display string for the category line on cards and details.
   String get categoryLabel => allCategories.join(' · ');
 }

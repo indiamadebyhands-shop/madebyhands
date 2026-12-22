@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
@@ -24,6 +25,7 @@ class SavedTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BuyerBackground(
+      maxWidth: PageWidth.grid,
       child: BlocBuilder<BuyerBloc, BuyerState>(
         buildWhen: (previous, current) =>
             previous.products != current.products ||

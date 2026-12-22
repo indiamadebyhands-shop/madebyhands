@@ -305,6 +305,7 @@ class _ManageBankAccountPageState extends State<ManageBankAccountPage> {
 
                   _buildFieldTitle('Account Type *'),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _accountType,
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.account_balance_wallet_outlined),

@@ -17,6 +17,7 @@ import 'package:madebyhands/features/buyer/presentation/pages/buyer_dashboard_pa
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_account_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/checkout_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/product_details_page.dart';
+import 'package:madebyhands/features/guide/domain/guide_actions.dart';
 import 'package:madebyhands/features/stories/domain/story_repository.dart';
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,7 +26,7 @@ import 'helpers/fake_story_repository.dart';
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'guide_seen_buyer_tour': true});
     serviceLocator.registerSingleton<StoryRepository>(FakeStoryRepository());
   });
   tearDown(serviceLocator.reset);
@@ -55,6 +56,59 @@ void main() {
       ),
     );
   }
+
+  testWidgets('the tour runs once, stop by stop, and can be replayed', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(buildDashboard());
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Welcome to MadeByHands!'), findsOneWidget);
+    await tester.tap(find.text('Show me'));
+    await tester.pump();
+    for (final title in [
+      'Search for anything',
+      'See every product, filter by category, and visit creators\' stores.',
+      'Tap the heart on any product and it is kept here for later.',
+      'Everything you are about to buy. You can buy from many creators and pay once.',
+      'New products in the categories you like show up here.',
+    ]) {
+      expect(find.text(title), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+      await tester.pump();
+    }
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Done'), findsNothing);
+    expect(await GuideMemory.isSeen('buyer_tour'), isTrue);
+
+    tourReplays.value++;
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Welcome to MadeByHands!'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Welcome to MadeByHands!'), findsNothing);
+  });
+
+  testWidgets('"Take me there" opens the screen from the guide', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildDashboard());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    guideRequests.value = GuideDestination.buyerOrders;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('My orders'), findsWidgets);
+    expect(guideRequests.value, isNull);
+  });
 
   testWidgets('buyer can browse and search products', (tester) async {
     await tester.pumpWidget(buildDashboard());
@@ -374,8 +428,6 @@ void main() {
     await tester.tap(find.text('New in Jewellery'));
     await tester.pumpAndSettle();
     expect(find.text('Product details'), findsOneWidget);
-    await tester.drag(find.byType(ListView).last, const Offset(0, -260));
-    await tester.pumpAndSettle();
     expect(find.byTooltip('Save item'), findsOneWidget);
   });
 
@@ -478,7 +530,7 @@ void main() {
       expect(latestSelection.values['Color'], ['Forest green']);
       expect(latestSelection.values['Engraving'], ['Full name']);
       expect(latestSelection.additionalPrice, 150);
-      expect(find.textContaining('₹1149'), findsOneWidget);
+      expect(find.text('₹1149'), findsOneWidget);
 
       await tester.tap(find.textContaining('Buy now'));
       expect(buyNowSelection.additionalPrice, 150);

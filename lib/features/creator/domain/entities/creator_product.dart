@@ -60,9 +60,6 @@ class CreatorProduct {
   bool get isPendingApproval => status == 'Pending Approval';
   bool get isApproved => status == 'Approved';
   bool get isRejected => status == 'Rejected';
-
-  /// Approved and published, i.e. visible to buyers.
-  bool get isLive => isApproved && isActive;
 }
 
 class ProductCustomization {

@@ -15,6 +15,7 @@ import 'package:madebyhands/features/creator/domain/repositories/creator_reposit
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
 import 'package:madebyhands/features/creator/presentation/pages/creator_onboarding_page.dart';
 import 'package:madebyhands/features/creator/presentation/pages/creator_verification_page.dart';
+import 'package:madebyhands/features/creator/presentation/widgets/creator_checklist.dart';
 import 'package:madebyhands/features/creator/presentation/widgets/creator_image_crop_dialog.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 import 'package:madebyhands/features/stories/presentation/stories_section.dart';
@@ -49,7 +50,10 @@ class _CreatorHomeViewState extends State<CreatorHomeView> {
             const SizedBox(height: 18),
             _StorefrontCard(profile: profile),
             const SizedBox(height: 18),
-            _VerificationStatusCard(profile: profile),
+            CreatorChecklist(
+              profile: profile,
+              doneChild: _VerificationStatusCard(profile: profile),
+            ),
             const SizedBox(height: 20),
             const Text(
               'Your performance',
@@ -693,13 +697,15 @@ class _PerformanceSummary extends StatelessWidget {
         final settled = active.where((o) => o.countsTowardEarnings && o.isPaidOut).toList();
         final totalEarned = settled.fold<int>(0, (total, o) => total + o.creatorNetAmount);
 
-        return GridView.count(
-          crossAxisCount: 2,
+        return LayoutBuilder(builder: (context, constraints) => GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: 2.2,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: constraints.maxWidth >= 640 ? 4 : 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            mainAxisExtent: 30 + MediaQuery.textScalerOf(context).scale(44),
+          ),
           children: [
             _StatCard(
               title: 'New orders',
@@ -726,7 +732,7 @@ class _PerformanceSummary extends StatelessWidget {
               color: Colors.green.shade800,
             ),
           ],
-        );
+        ));
       },
     );
   }

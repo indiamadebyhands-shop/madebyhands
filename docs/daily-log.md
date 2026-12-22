@@ -93,3 +93,16 @@ Use one dated section per workday so the three role-based branches can be merged
 - `firebase deploy --only firestore:rules`
 - Vercel env: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `PAYMENT_ALLOWED_ORIGINS`
 - Rotate the Razorpay test key that previously appeared in git history.
+
+## 22 December 2026 — Guide, all screen sizes and cleanup
+
+- First-time tour for each role, creator setup checklist, one-time tips and a picture-based help page.
+- Every screen now fits phones, tablets, laptops and monitors; checked by `test/responsive_layout_test.dart`.
+- Product photos and stories can be dragged with a mouse on the web, and product photos have arrows on wide screens.
+- Added: printed option for paintings, deactivate account, search in orders and products, reorder, saved product drafts.
+- Removed unused packages (`cupertino_icons`, `flutter_screenutil`, `crypto`, `bloc`), unused code, and one-off PowerShell and extracted-text files.
+
+### Deploy checklist
+
+- `firebase deploy --only firestore:rules` (account deactivation needs it)
+- Vercel env: `CRON_SECRET` (cart reminders need it)

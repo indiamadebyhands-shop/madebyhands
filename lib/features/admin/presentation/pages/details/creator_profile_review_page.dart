@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/presentation/pages/details/product_review_page.dart';
 import 'package:madebyhands/features/admin/presentation/views/verification_view.dart';
@@ -15,7 +16,7 @@ class CreatorProfileReviewPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Artisan Profile Review')),
-      body: SingleChildScrollView(
+      body: PageWidth(child: SingleChildScrollView(
         child: Column(
           children: [
             const SizedBox(height: 20),
@@ -103,7 +104,7 @@ class CreatorProfileReviewPage extends StatelessWidget {
             const SizedBox(height: 40),
           ],
         ),
-      ),
+      )),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(15),

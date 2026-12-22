@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:intl/intl.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
@@ -154,7 +155,7 @@ class _CreatorNotificationsPageState extends State<CreatorNotificationsPage> {
                     const SizedBox(width: 8),
                   ],
           ),
-          body: _buildBody(snapshot, notifications),
+          body: PageWidth(child: _buildBody(snapshot, notifications)),
         );
       },
     );

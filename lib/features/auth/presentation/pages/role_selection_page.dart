@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -60,127 +61,130 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
           ),
         ],
       ),
-      body: BlocConsumer<AuthBloc, AuthState>(
-        listener: (context, state) {
-          if (state is AuthFailure) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.message)));
-          }
-        },
-        builder: (context, state) {
-          if (state is AuthLoading) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            );
-          }
+      body: PageWidth(
+        child: BlocConsumer<AuthBloc, AuthState>(
+          listener: (context, state) {
+            if (state is AuthFailure) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.message)));
+            }
+          },
+          builder: (context, state) {
+            if (state is AuthLoading) {
+              return const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              );
+            }
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              24,
-              20,
-              24,
-              MediaQuery.of(context).viewInsets.bottom + 20,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 10),
-                Text(
-                  widget.tempUser.name.trim().isEmpty
-                      ? 'Welcome'
-                      : 'Welcome, ${widget.tempUser.name.trim().split(' ').first}',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
-                ).animate().fadeIn().slideX(begin: -0.1),
-                const SizedBox(height: 12),
-                Text(
-                  'How would you like to experience MADEBYHANDS?',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 16,
-                    color: AppColors.mutedText,
-                    height: 1.4,
-                  ),
-                ).animate().fadeIn(delay: 200.ms),
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                20,
+                24,
+                MediaQuery.of(context).viewInsets.bottom + 20,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 10),
+                  Text(
+                    widget.tempUser.name.trim().isEmpty
+                        ? 'Welcome'
+                        : 'Welcome, ${widget.tempUser.name.trim().split(' ').first}',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ).animate().fadeIn().slideX(begin: -0.1),
+                  const SizedBox(height: 12),
+                  Text(
+                    'How would you like to experience MADEBYHANDS?',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 16,
+                      color: AppColors.mutedText,
+                      height: 1.4,
+                    ),
+                  ).animate().fadeIn(delay: 200.ms),
 
-                const SizedBox(height: 28),
-                Form(
-                  key: _formKey,
-                  child: TextFormField(
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(10),
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: 'Phone number *',
-                      hintText: '10-digit mobile number',
-                      prefixIcon: Icon(Icons.phone_outlined),
-                      prefixText: '+91 ',
-                      prefixStyle: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: AppColors.text,
+                  const SizedBox(height: 28),
+                  Form(
+                    key: _formKey,
+                    child: TextFormField(
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Phone number *',
+                        hintText: '10-digit mobile number',
+                        prefixIcon: Icon(Icons.phone_outlined),
+                        prefixText: '+91 ',
+                        prefixStyle: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: AppColors.text,
+                        ),
+                      ),
+                      validator: (value) {
+                        final digits =
+                            value?.replaceAll(RegExp(r'\D'), '') ?? '';
+                        if (digits.isEmpty) {
+                          return 'Phone number is required.';
+                        }
+                        if (digits.length != 10) {
+                          return 'Enter a valid 10-digit phone number.';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  _RoleCard(
+                    title: 'I am a Buyer',
+                    subtitle: 'Explore authentic handmade treasures',
+                    description:
+                        'Discover unique pieces directly from artisans and support local craftsmanship.',
+                    icon: Icons.shopping_bag_outlined,
+                    onPressed: () => _submit('buyer'),
+                  ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1),
+
+                  const SizedBox(height: 20),
+
+                  _RoleCard(
+                    title: 'I am a Creator',
+                    subtitle: 'Share your craft with the world',
+                    description:
+                        'Set up your studio, showcase your portfolio, and sell your handmade products.',
+                    icon: Icons.palette_outlined,
+                    onPressed: () => _submit('creator'),
+                  ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1),
+
+                  const SizedBox(height: 28),
+
+                  const _LegalNotice(),
+
+                  const SizedBox(height: 20),
+
+                  Center(
+                    child: Text(
+                      'Need to switch later? Contact support from your account.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 12,
+                        color: AppColors.mutedText,
+                        fontStyle: FontStyle.italic,
                       ),
                     ),
-                    validator: (value) {
-                      final digits = value?.replaceAll(RegExp(r'\D'), '') ?? '';
-                      if (digits.isEmpty) {
-                        return 'Phone number is required.';
-                      }
-                      if (digits.length != 10) {
-                        return 'Enter a valid 10-digit phone number.';
-                      }
-                      return null;
-                    },
-                  ),
-                ),
-                const SizedBox(height: 28),
-
-                _RoleCard(
-                  title: 'I am a Buyer',
-                  subtitle: 'Explore authentic handmade treasures',
-                  description:
-                      'Discover unique pieces directly from artisans and support local craftsmanship.',
-                  icon: Icons.shopping_bag_outlined,
-                  onPressed: () => _submit('buyer'),
-                ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1),
-
-                const SizedBox(height: 20),
-
-                _RoleCard(
-                  title: 'I am a Creator',
-                  subtitle: 'Share your craft with the world',
-                  description:
-                      'Set up your studio, showcase your portfolio, and sell your handmade products.',
-                  icon: Icons.palette_outlined,
-                  onPressed: () => _submit('creator'),
-                ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1),
-
-                const SizedBox(height: 28),
-
-                const _LegalNotice(),
-
-                const SizedBox(height: 20),
-
-                Center(
-                  child: Text(
-                    'Need to switch later? Contact support from your account.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.montserrat(
-                      fontSize: 12,
-                      color: AppColors.mutedText,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                ).animate().fadeIn(delay: 1000.ms),
-              ],
-            ),
-          );
-        },
+                  ).animate().fadeIn(delay: 1000.ms),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

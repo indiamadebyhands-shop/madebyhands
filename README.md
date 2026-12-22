@@ -19,14 +19,26 @@ their role.
 
 | Role | What they can do |
 | --- | --- |
-| **Buyer** | Browse the home feed and categories, search and filter, view creator storefronts, save favourites, build a cart, pay with Razorpay, track orders, leave reviews, raise support tickets, manage addresses and delete their account. |
-| **Creator** | Onboard and get verified, list products (photos, customisation options, stock, publish or unpublish), fulfil orders with courier and consignment details, reject and refund orders, see earnings, manage payout details and read notifications. |
-| **Admin** | Verify creators, approve products, manage orders (reject and refund, retry failed refunds), users, categories and support; write the home-screen stories and facts, send announcements to every phone and see how many people visit. Super admins also release payouts, set platform fees and manage admin roles. |
+| **Buyer** | Browse and search products, visit creator stores, save favourites, customise items, pay with Razorpay, track and reorder orders, download invoices, leave reviews, raise support tickets and manage addresses. |
+| **Creator** | Set up a studio and get verified, list products (photos, options, stock, publish or hide), accept or reject orders, ship them with a Tracking ID and packing photos, see earnings and manage payout details. |
+| **Admin** | Verify creators, approve products, manage orders and refunds, users, categories and support, write stories, send announcements, and see visitors and carts left behind. Super admins also record payouts, set platform fees, manage admin roles and read the activity log. |
+
+Buyers and creators can use both roles with one account, and can pause
+(deactivate) or delete it. Neither is possible while an order is in progress.
+
+**Help is built in.** Each role gets a short tour on first use, creators get a
+setup checklist, and "How to use the app" has picture guides with a "Take me
+there" button.
+
+**It fits every screen.** The same app runs on phones, tablets, laptops and
+large monitors, with a side menu for admins and side-by-side product pages on
+wide screens.
 
 ## Screenshots
 
-The images below are the buyer app running with sample data
-(`lib/features/buyer/buyer_preview.dart`).
+All screenshots use sample data.
+
+### Phone
 
 <table>
   <tr>
@@ -43,19 +55,31 @@ The images below are the buyer app running with sample data
   </tr>
 </table>
 
+### Laptop
+
+Shop, product page, creator dashboard and admin overview.
+
+<img src="docs/screenshots/laptop.png" width="100%" alt="Shop, product page, creator dashboard and admin overview on a laptop">
+
+### Built-in help and the creator side
+
+<img src="docs/screenshots/help.png" width="100%" alt="Help page, a picture guide, the creator setup checklist and creator orders">
+
 ## How it is built
 
 The repository holds two deployables that share one Firestore database.
 
 ```
 lib/                  Flutter client (Android, iOS, web)
-  core/               theme, constants, shared services (payments, invoices)
+  core/               theme, constants, shared widgets and services (payments, push, invoices)
   features/
     auth/             sign-in, role selection          (clean architecture)
     buyer/            storefront, cart, checkout        (repository per feature)
     creator/          onboarding, products, orders      (clean architecture)
     admin/            verification, finance, settings   (clean architecture)
     orders/           shared order status and fee rules
+    stories/          facts and stories on the home screens
+    guide/            first-time tour, tips and the help page
     support/          support tickets (buyers and creators)
 api/ + server/        Vercel serverless functions (Node)
 firestore.rules       security rules, deployed together with the API
@@ -68,6 +92,8 @@ test/                 Flutter widget/unit tests and Node API tests
 - **Data:** Cloud Firestore and Firebase Storage. Anything involving money is
   written only by the API through the Firebase Admin SDK.
 - **Auth:** Firebase Authentication with Google sign-in.
+- **Notifications:** Firebase Cloud Messaging, sent only by the API. A daily
+  Vercel cron job reminds buyers about carts left behind.
 - **Payments:** Razorpay. Web Checkout on the web build, the Razorpay Flutter
   SDK on Android and iOS.
 
@@ -84,7 +110,24 @@ test/                 Flutter widget/unit tests and Node API tests
    automatically. Retrying a confirmation never creates a duplicate order.
 
 Creators and admins reject orders through `/api/reject-order`, which restores
-stock and refunds the buyer.
+stock and refunds the buyer. Creators can reject only a new order; admins can
+reject until it is dispatched. Payouts to creators are made by hand and then
+recorded in the admin panel; the app does not transfer money.
+
+### API endpoints
+
+| Endpoint | What it does |
+| --- | --- |
+| `/api/create-order` | Prices the cart and creates the Razorpay order |
+| `/api/finalize-payment` | Verifies the payment and writes the orders |
+| `/api/reject-order` | Rejects an order, restores stock and refunds the buyer |
+| `/api/send-push` | Sends one push notification |
+| `/api/broadcast-push` | Sends an admin announcement to every phone |
+| `/api/cart-reminders` | Daily cart reminder, called by Vercel Cron |
+| `/api/suspend-user` | Disables or re-enables an account (admins) |
+| `/api/address-lookup` | Fills in city and state from a PIN code or location |
+| `/api/track-visit` | Counts visitors, with no personal data |
+| `/api/share-preview` | Link previews for shared products and stores |
 
 ## Getting started
 
@@ -97,8 +140,12 @@ flutter analyze
 flutter test
 
 npm install
-npm test            # payment API tests (no network or credentials needed)
+npm test            # API tests (no network or credentials needed)
 ```
+
+`test/responsive_layout_test.dart` builds every main screen on six sizes, from a
+small phone to a large monitor, and fails if anything overflows. Add new screens
+to its list.
 
 Firebase config files are kept out of version control, so a fresh clone will not
 compile until you run `flutterfire configure` against the Firebase project.

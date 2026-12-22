@@ -35,7 +35,6 @@ Toolchain notes:
 - On Windows, `flutter analyze` and `flutter run` need Developer Mode enabled (plugin builds require symlink support) or they abort with "Building with plugins requires symlink support".
 - `flutter analyze` runs an implicit pub step that may rewrite `analysis_options.yaml` (adding an `analyzer.exclude` block) and `pubspec.lock`. Check `git status` afterwards and revert if you did not intend those changes.
 - `lib/firebase_options.dart`, `android/app/google-services.json`, and the iOS/macOS plist equivalents are **gitignored**. A fresh clone will not compile until `flutterfire configure` is run against Firebase project `madebyhands-77f87`.
-- `extract.ps1`, `extract_schema.ps1`, `generate_launcher_icons.ps1` and the `*_extracted.txt` files are one-off PowerShell helpers with hardcoded absolute paths. They are not part of any build.
 - Android `applicationId` is `shop.madebyhands.app` (iOS bundle ID still `com.example.madebyhands`, pending).
 
 ## Client architecture
@@ -68,7 +67,7 @@ Product categories live in `lib/core/constants/product_categories.dart` (`kProdu
 
 `presentation/pages/` are full screens, `presentation/views/` are tab bodies hosted inside a dashboard shell, `presentation/widgets/` are shared components.
 
-Styling: light theme only (`AppTheme.lightThemeMode`). Take colors from `AppColors` in `lib/core/theme/app_theme.dart` (cream / sage / terracotta) rather than literals; fonts are Playfair Display + Montserrat via `google_fonts`. `flutter_screenutil` is initialized with `designSize: Size(360, 690)`, so sizes use `.sp`/`.h`/`.w`.
+Styling: light theme only (`AppTheme.lightThemeMode`). Take colors from `AppColors` in `lib/core/theme/app_theme.dart` (cream / pink / terracotta) rather than literals; fonts are Playfair Display + Montserrat via `google_fonts`. Sizes are plain logical pixels; wide screens are handled by `PageWidth` (see Screen sizes).
 
 Buyer screens have their own look, taken from the Home tab (the cream of its arched panel as the page colour, ivory cards with thin gold outlines, deep-maroon heavy Montserrat headings, gold-outlined pill fields, maroon pill buttons): `BuyerTheme` / `BuyerColors` in `lib/features/buyer/presentation/theme/buyer_theme.dart`. The Home backdrop (grainy pink field, scalloped cream arch) is drawn in code by `ArchBackdrop` in `widgets/arch_backdrop.dart`; the other dashboard tabs are wrapped in `BuyerTabFrame`, which puts a strip of the same pink with a scalloped edge (`ScallopedHeader`) behind the status bar. `BuyerBackground` applies that theme along with the page colour, so wrap every buyer page in it and style through the theme (`Card`, `FilledButton`, `AppBar`, `TextField`, … need no per-widget colours); use `BuyerHeading` / `BuyerPageHeader` for headings. A page that opens dialogs or sheets from its `State` context must keep that state *below* `BuyerBackground` (see `CheckoutPage` → `_CheckoutBody`), or they fall back to the app theme. The Home tab itself is deliberately left on the app theme inside the dashboard. `SupportCenterPage` is shared with creators and takes the buyer look through a `pageWrapper`.
 
@@ -106,7 +105,7 @@ The rules are load-bearing, not advisory — deploy them alongside API changes.
 - `paymentIntents` and `paymentReceipts` are `allow read, write: if false` — Admin SDK only.
 - Clients can never create orders. **Any feature that produces a real order must go through the API**, not a client Firestore write.
 - Creators may update orders only via a key whitelist (`status`, `updatedAt`, `consignmentNumber`, `carrierName`, `deliveredAt`) and only to forward fulfilment statuses (`Confirmed` … `Delivered`). Rejection goes through the API. Payout/payment/refund fields are super-admin only. Adding a creator-editable order field requires a rules change.
-- Users may self-update only `name`, `phone`, `email`, `updatedAt`; only super admins change roles.
+- Users may self-update only `name`, `phone`, `email`, `updatedAt` and the deactivation fields; only super admins change roles.
 - Products: only verified creators create them, always `Pending Approval` + inactive; creator edits go back to review; creators may toggle `isActive` (approved listings only) and `stock` directly.
 - `admin_logs` is the admin activity log: append-only, created only by the acting admin/manager (`actorUid == auth.uid`), readable only by super admins. New admin actions that change data should call `AdminLogRepository.log` (AdminBloc does for its events; views that write directly do it themselves). Logging is best-effort and must never block the action.
 - `creator_verifications` (documents) and `creator_bank_accounts` (payout details) are private to the owner and admins / super admins.
@@ -151,9 +150,18 @@ The approved terms live in `lib/core/legal/terms_text.dart` (wording must match 
 
 The cart itself stays on the device (SharedPreferences). `CartSnapshotSync` (`lib/features/buyer/data/cart_snapshot_sync.dart`, called from `BuyerBloc._persistCart` and on cart load) keeps a tiny summary in `cart_snapshots/{uid}`: `itemCount`, `units`, `firstItemName`, `updatedAt` (cart changed), `lastSeenAt` (any activity, touched at most every 30 min); an empty cart deletes it. Vercel Cron calls `/api/cart-reminders` daily at 13:30 UTC (7 pm IST; Hobby plan = once a day, ±59 min). `server/cartReminders.js` sends ONE push per cart version (idle 24 h to 7 days, `reminderSentAt` older than `updatedAt`) with category `cart`, then stamps `reminderSentAt` (Admin SDK only; rules forbid clients changing it). The admin Overview "Carts left behind" block (`AbandonedCartsSection`, `CartStats`) shows counts plus a list of up to 20 forgotten carts with each buyer's name and email (admins can already read `users`); the Privacy Policy should mention the cart summary. Needs `CRON_SECRET` on Vercel and `firebase deploy --only firestore:rules`.
 
-## In-app user guide
+## In-app help (`lib/features/guide/`)
 
-"How to use the app" (`lib/features/guide/`) explains every screen to buyers, creators and admins. The words live in `guide_content.dart` and quote button names exactly, so update them whenever a screen, button or rule changes.
+- `TourHost` (`coach_tour.dart`) wraps each role's dashboard and runs its first-time tour once per device; stops point at widgets through `GlobalKey`s. `tourReplays` runs it again.
+- `UserGuidePage` / `UserGuideView`: picture guides (`guide_tasks.dart`, drawn by `PhoneSketch`) and written questions (`guide_content.dart`). Both quote button names exactly, so update them whenever a screen, button or rule changes.
+- "Take me there" and the creator setup checklist (`creator_checklist.dart`) set `guideRequests`; the matching dashboard opens the screen. Admin destinations hold section indices, so keep the order of `_sections`.
+- `FirstTimeTip` is a one-time tip; `GuideMemory` remembers what was seen (`guide_seen_<id>`). Widget tests of a dashboard should set that key, or the tour appears.
+
+## Screen sizes
+
+- `PageWidth` (`lib/core/widgets/page_width.dart`) centres a page on tablets and laptops; `BuyerBackground(maxWidth:)` applies it. Use it around the body of any new page. `isWideScreen` (1000 px) switches to laptop layouts such as the admin side menu.
+- `AppScrollBehavior` lets a mouse drag swipeable areas on the web.
+- `test/responsive_layout_test.dart` builds every main screen at six sizes on fake Firestore data (`test/helpers/fake_firestore.dart`) and fails on overflow; add new screens to its list.
 
 ## Account deactivation, product drafts, reorder
 

@@ -924,12 +924,14 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Exhibition Pictures',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF8B261D),
+            const Expanded(
+              child: Text(
+                'Exhibition Pictures',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF8B261D),
+                ),
               ),
             ),
             Text(

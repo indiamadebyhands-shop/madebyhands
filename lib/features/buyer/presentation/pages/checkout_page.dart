@@ -15,6 +15,7 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_butto
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/product_thumbnail.dart';
 import 'package:madebyhands/features/orders/domain/entities/marketplace_order.dart';
+import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
 
 class CheckoutPage extends StatelessWidget {
   final UserEntity user;
@@ -424,6 +425,11 @@ class _CheckoutPageState extends State<_CheckoutBody> {
                 const SizedBox(height: 24),
                 const BuyerHeading('Order summary'),
                 const SizedBox(height: 10),
+                const FirstTimeTip(
+                  id: 'tip_checkout',
+                  text:
+                      'The platform fee is added once for each creator in your cart. If you pay but the order is not confirmed, tap "Retry order confirmation" and do not pay again.',
+                ),
                 for (final product in widget.page.products)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),

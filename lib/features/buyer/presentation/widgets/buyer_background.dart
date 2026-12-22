@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter/services.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
@@ -10,7 +11,14 @@ import 'package:madebyhands/features/buyer/presentation/widgets/arch_backdrop.da
 class BuyerBackground extends StatelessWidget {
   final Widget child;
 
-  const BuyerBackground({super.key, required this.child});
+  /// How wide the page may grow on tablets and laptops.
+  final double maxWidth;
+
+  const BuyerBackground({
+    super.key,
+    this.maxWidth = PageWidth.reading,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +26,10 @@ class BuyerBackground extends StatelessWidget {
       value: defaultSystemUiOverlayStyle,
       child: Theme(
         data: BuyerTheme.data,
-        child: ColoredBox(color: BuyerColors.paper, child: child),
+        child: ColoredBox(
+          color: BuyerColors.paper,
+          child: PageWidth(maxWidth: maxWidth, child: child),
+        ),
       ),
     );
   }

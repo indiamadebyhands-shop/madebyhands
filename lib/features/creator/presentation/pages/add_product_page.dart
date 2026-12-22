@@ -17,6 +17,7 @@ import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart
 import 'package:madebyhands/features/creator/presentation/models/product_draft.dart';
 import 'package:madebyhands/features/creator/presentation/pages/manage_bank_account_page.dart';
 import 'package:madebyhands/init_dependencies.dart';
+import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
 
 class AddProductPage extends StatefulWidget {
   final CreatorProfile profile;
@@ -628,6 +629,13 @@ class _AddProductPageState extends State<AddProductPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const FirstTimeTip(
+                    id: 'tip_add_product',
+                    text:
+                        'Clear photos in daylight and an honest description sell best. '
+                        'Our team checks each product before buyers see it. '
+                        'If you leave halfway, a new product is saved and comes back next time.',
+                  ),
                   if (_payoutDetailsMissing) ...[
                     _buildPayoutWarning(),
                     const SizedBox(height: 24),
@@ -982,12 +990,14 @@ class _AddProductPageState extends State<AddProductPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Category *',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primary,
+            const Expanded(
+              child: Text(
+                'Category *',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
               ),
             ),
             Container(
@@ -1451,6 +1461,7 @@ class _AddProductPageState extends State<AddProductPage> {
             Expanded(
               flex: 2,
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _weightUnit,
                 items: _weightUnits
                     .map((u) => DropdownMenuItem(value: u, child: Text(u)))

@@ -9,6 +9,7 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_butto
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
+import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
 
 class OrderHistoryPage extends StatefulWidget {
   final String userId;
@@ -86,6 +87,12 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
             final orders = allOrders.where(_matches).toList();
             return Column(
               children: [
+                const FirstTimeTip(
+                  id: 'tip_my_orders',
+                  margin: EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  text:
+                      'Tap an order to track it, see photos of your packed item or download the invoice. Tap "Reorder" to buy the same things again.',
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                   child: TextField(

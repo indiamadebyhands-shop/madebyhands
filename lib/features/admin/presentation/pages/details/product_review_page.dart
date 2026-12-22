@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/presentation/views/product_approval_view.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_product.dart';
@@ -13,7 +14,7 @@ class ProductReviewPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Product Review', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
-      body: SingleChildScrollView(
+      body: PageWidth(child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -139,7 +140,7 @@ class ProductReviewPage extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      )),
       bottomNavigationBar: _buildActionButtons(context),
     );
   }
