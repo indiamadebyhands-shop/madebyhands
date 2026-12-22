@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/list_search_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_bloc.dart';
@@ -17,6 +18,18 @@ class VerificationView extends StatefulWidget {
 class _VerificationViewState extends State<VerificationView> {
   final Stream<QuerySnapshot<Map<String, dynamic>>> _profiles =
       FirebaseFirestore.instance.collection('creator_profiles').snapshots();
+  String _query = '';
+
+  bool _matches(CreatorProfile profile) => matchesSearch(_query, [
+    profile.name,
+    profile.businessName,
+    profile.location,
+    profile.state,
+  ]);
+
+  /// "No verified creators yet." or, while searching, that nothing matched.
+  String _emptyMessage(String message) =>
+      _query.trim().isEmpty ? message : 'No creators here match your search.';
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +47,13 @@ class _VerificationViewState extends State<VerificationView> {
           unselectedLabelColor: AppColors.mutedText,
           indicatorColor: AppColors.primary,
         ),
-        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        body: Column(
+          children: [
+            ListSearchField(
+              hint: 'Search by creator, studio or location',
+              onChanged: (value) => setState(() => _query = value),
+            ),
+            Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: _profiles,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
@@ -47,6 +66,7 @@ class _VerificationViewState extends State<VerificationView> {
             }
             final profiles = snapshot.data!.docs
                 .map((doc) => CreatorProfileModel.fromJson(doc.data(), doc.id))
+                .where(_matches)
                 .toList();
             List<CreatorProfile> withStatus(bool Function(String) test) =>
                 profiles.where((p) => test(p.verificationStatus.trim())).toList();
@@ -55,19 +75,21 @@ class _VerificationViewState extends State<VerificationView> {
               children: [
                 _ProfileList(
                   profiles: withStatus((s) => s == 'In-Process'),
-                  emptyMessage: 'No verification requests waiting.',
+                  emptyMessage: _emptyMessage('No verification requests waiting.'),
                 ),
                 _ProfileList(
                   profiles: withStatus((s) => s == 'Verified'),
-                  emptyMessage: 'No verified creators yet.',
+                  emptyMessage: _emptyMessage('No verified creators yet.'),
                 ),
                 _ProfileList(
                   profiles: withStatus((s) => s == 'Rejected'),
-                  emptyMessage: 'No rejected verifications.',
+                  emptyMessage: _emptyMessage('No rejected verifications.'),
                 ),
               ],
             );
           },
+        )),
+          ],
         ),
       ),
     );

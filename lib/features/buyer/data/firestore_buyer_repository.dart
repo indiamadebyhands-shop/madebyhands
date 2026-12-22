@@ -600,6 +600,7 @@ class FirestoreBuyerRepository implements BuyerRepository {
       customizations: customizations,
       orderCount: math.max(0, (data['orderCount'] as num?)?.round() ?? 0),
       wishlistCount: math.max(0, (data['wishlistCount'] as num?)?.round() ?? 0),
+      createdAt: _timestamp(data['createdAt']),
     );
   }
 

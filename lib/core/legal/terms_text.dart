@@ -21,6 +21,14 @@ class TermsSection {
 const _addressToken = '{address}';
 const _phoneToken = '{phone}';
 
+/// Who runs MadeByHands: clause 1.1 of the terms and the opening of both
+/// privacy policies. Show it through [resolveTermsText].
+const whoWeAre =
+    'MadeByHands ("we", "us", or "our") is a handmade goods marketplace '
+    'operated by Payal Majumdar and Reshob Roychoudhury as individuals in '
+    'India. We are not yet registered as a business entity but intend to '
+    'complete registration as we grow.$_addressToken';
+
 /// Replaces the address and phone placeholders. When a detail has not been
 /// set yet, the sentence or line that would quote it is dropped.
 String resolveTermsText(
@@ -40,7 +48,7 @@ String resolveTermsText(
 
 const termsSections = <TermsSection>[
   TermsSection('1', 'Who we are', [
-    TermsClause('1.1', 'MadeByHands ("MadeByHands", "we", "us") is a marketplace for handmade goods, run by Payal Majumdar and Reshob Roychoudhury as individuals in India.{address}'),
+    TermsClause('1.1', whoWeAre),
     TermsClause('1.2', 'Our website is madebyhands.shop. Our app is MadeByHands on Google Play.'),
     TermsClause('1.3', 'For general help and complaints, write to $legalContactEmail.'),
     TermsClause('1.4', 'By creating an account, or by buying or selling on MadeByHands, you agree to these terms and to our Privacy Policy. If you do not agree, do not use the app.'),

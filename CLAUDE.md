@@ -132,7 +132,7 @@ Use Razorpay **test** credentials until checkout and verification have been exer
 
 ## Terms and Conditions
 
-The approved terms live in `lib/core/legal/terms_text.dart` (wording must match the signed-off document) and are shown by `TermsDocument` on both the buyer and creator Terms pages. Facts the text quotes (version, effective date, notice address, grievance officer phone) are in `lib/core/legal/legal_info.dart`; an empty value drops its line instead of showing a blank. Creators must tick "I agree" before submitting verification (`termsAcceptedVersion`/`termsAcceptedAt` are saved on `creator_verifications`); the role-selection page tells new users that continuing means they are 18+ and accept the terms.
+The approved terms live in `lib/core/legal/terms_text.dart` (wording must match the signed-off document) and are shown by `TermsDocument` on both the buyer and creator Terms pages. Facts the text quotes (version, effective date, notice address, grievance officer phone) are in `lib/core/legal/legal_info.dart`; an empty value drops its line instead of showing a blank. The "who we are" paragraph (`whoWeAre` in `terms_text.dart`) is clause 1.1 and also opens both privacy policies; update it once the business is registered. Creators must tick "I agree" before submitting verification (`termsAcceptedVersion`/`termsAcceptedAt` are saved on `creator_verifications`); the role-selection page tells new users that continuing means they are 18+ and accept the terms.
 
 ## Tests
 

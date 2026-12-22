@@ -36,6 +36,9 @@ class Product {
   final int orderCount;
   final int wishlistCount;
 
+  /// When the creator first added it; null on very old listings.
+  final DateTime? createdAt;
+
   const Product({
     required this.id,
     required this.name,
@@ -61,6 +64,7 @@ class Product {
     this.categories = const [],
     this.orderCount = 0,
     this.wishlistCount = 0,
+    this.createdAt,
   });
 
   /// Categories to match filters against, falling back to [category].

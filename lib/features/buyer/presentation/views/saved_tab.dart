@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/list_search_field.dart';
 import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
@@ -8,7 +9,7 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_stat
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/product_card.dart';
 
-class SavedTab extends StatelessWidget {
+class SavedTab extends StatefulWidget {
   final String userId;
   final ValueChanged<Product> onProductTap;
   final VoidCallback onBrowse;
@@ -21,6 +22,13 @@ class SavedTab extends StatelessWidget {
     required this.onBrowse,
     this.onBack,
   });
+
+  @override
+  State<SavedTab> createState() => _SavedTabState();
+}
+
+class _SavedTabState extends State<SavedTab> {
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +44,15 @@ class SavedTab extends StatelessWidget {
           final products = state.products
               .where((product) => state.favoriteIds.contains(product.id))
               .toList();
+          final shown = products
+              .where(
+                (product) => matchesSearch(_query, [
+                  product.name,
+                  product.artisan,
+                  product.categoryLabel,
+                ]),
+              )
+              .toList();
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,12 +63,18 @@ class SavedTab extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
                 child: BuyerPageHeader(
                   title: 'Saved pieces',
-                  onBack: onBack,
+                  onBack: widget.onBack,
                   subtitle: products.isEmpty
                       ? 'Pieces you love, kept in one place.'
                       : '${products.length} ${products.length == 1 ? 'piece' : 'pieces'} on your wishlist',
                 ),
               ),
+              if (products.isNotEmpty)
+                ListSearchField(
+                  hint: 'Search your saved pieces',
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                  onChanged: (value) => setState(() => _query = value),
+                ),
               Expanded(
                 child: products.isEmpty
                     ? BuyerEmptyState(
@@ -59,7 +82,13 @@ class SavedTab extends StatelessWidget {
                         title: 'Nothing saved yet',
                         message: 'Tap the heart on a product to keep it here.',
                         actionLabel: 'Browse products',
-                        onAction: onBrowse,
+                        onAction: widget.onBrowse,
+                      )
+                    : shown.isEmpty
+                    ? const BuyerEmptyState(
+                        icon: Icons.search_off,
+                        title: 'No pieces found',
+                        message: 'Try another name, creator or category.',
                       )
                     : GridView.builder(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
@@ -70,16 +99,16 @@ class SavedTab extends StatelessWidget {
                               mainAxisSpacing: 12,
                               childAspectRatio: 0.65,
                             ),
-                        itemCount: products.length,
+                        itemCount: shown.length,
                         itemBuilder: (context, index) {
-                          final product = products[index];
+                          final product = shown[index];
                           return ProductCard(
                             product: product,
                             isSaved: true,
                             isUpdating: state.pendingFavoriteIds.contains(
                               product.id,
                             ),
-                            onTap: () => onProductTap(product),
+                            onTap: () => widget.onProductTap(product),
                             onSave: () => _removeWithUndo(context, product),
                           );
                         },
@@ -94,7 +123,7 @@ class SavedTab extends StatelessWidget {
 
   void _removeWithUndo(BuildContext context, Product product) {
     final bloc = context.read<BuyerBloc>();
-    bloc.add(BuyerToggleFavorite(userId: userId, product: product));
+    bloc.add(BuyerToggleFavorite(userId: widget.userId, product: product));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -108,7 +137,9 @@ class SavedTab extends StatelessWidget {
               }
               if (bloc.isClosed) return;
               if (!bloc.state.favoriteIds.contains(product.id)) {
-                bloc.add(BuyerToggleFavorite(userId: userId, product: product));
+                bloc.add(
+                  BuyerToggleFavorite(userId: widget.userId, product: product),
+                );
               }
             },
           ),

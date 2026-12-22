@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:madebyhands/core/legal/legal_info.dart';
 import 'package:madebyhands/core/legal/terms_text.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_terms_and_conditions_page.dart';
+import 'package:madebyhands/features/buyer/presentation/pages/buyer_privacy_policy_page.dart';
+import 'package:madebyhands/features/creator/presentation/pages/privacy_policy_page.dart';
 import 'package:madebyhands/features/creator/presentation/pages/terms_and_conditions_page.dart';
 
 void main() {
@@ -126,4 +128,22 @@ void main() {
     expect(find.text('1. WHO WE ARE'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  const approved =
+      'MadeByHands ("we", "us", or "our") is a handmade goods marketplace operated by Payal Majumdar and Reshob Roychoudhury as individuals in India. We are not yet registered as a business entity but intend to complete registration as we grow. Our address for notices is Patia, Bhubaneswar, India.';
+  for (final (name, page) in <(String, Widget)>[
+    ('buyer terms', const BuyerTermsAndConditionsPage()),
+    ('creator terms', const TermsAndConditionsPage()),
+    ('buyer privacy policy', const BuyerPrivacyPolicyPage()),
+    ('creator privacy policy', const PrivacyPolicyPage()),
+  ]) {
+    testWidgets('the $name says who runs MadeByHands', (tester) async {
+      await openPage(tester, page);
+      expect(
+        find.textContaining(approved, findRichText: true),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

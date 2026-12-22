@@ -36,6 +36,7 @@ import 'package:madebyhands/features/buyer/presentation/pages/order_history_page
 import 'package:madebyhands/features/buyer/presentation/pages/saved_addresses_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/story_detail_page.dart';
 import 'package:madebyhands/features/buyer/presentation/views/search_tab.dart';
+import 'package:madebyhands/features/creator/presentation/views/creator_earnings_view.dart';
 import 'package:madebyhands/features/creator/data/datasources/creator_remote_data_source.dart';
 import 'package:madebyhands/features/creator/data/repositories/creator_repository_impl.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
@@ -434,6 +435,24 @@ void main() {
             () => BuyerDashboardPage(user: buyer, onLogout: () {}),
             tab(label),
           ),
+        'buyer_filters': (
+          buyer,
+          () => BuyerDashboardPage(user: buyer, onLogout: () {}),
+          (tester) async {
+            await tester.tap(find.text('Shop').last);
+            await _settle(tester);
+            await tester.tap(find.text('Filter').last);
+          },
+        ),
+        'buyer_sort': (
+          buyer,
+          () => BuyerDashboardPage(user: buyer, onLogout: () {}),
+          (tester) async {
+            await tester.tap(find.text('Shop').last);
+            await _settle(tester);
+            await tester.tap(find.text('Sort').last);
+          },
+        ),
         'buyer_product': (
           buyer,
           () => BuyerDashboardPage(user: buyer, onLogout: () {}),
@@ -658,5 +677,58 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.offset, 100.0 * (index + 1));
     }
+  });
+
+  // Section number, what to type, what stays and what goes.
+  for (final (section, name, query, kept, hidden) in [
+    (1, 'verifications', 'ravi', 'Ravi Kumar', null),
+    (1, 'verifications (no match)', 'zzz', 'match your search', 'Ravi Kumar'),
+    (3, 'categories', 'pott', 'Pottery', 'Textiles'),
+    (6, 'support', '#a1b2', 'Suhani', null),
+    (6, 'support (no match)', 'zzz', 'No tickets match', 'Suhani'),
+    (7, 'payouts', '#CC3333', 'CC3333', 'BB2222'),
+    (7, 'payouts (no match)', 'zzz', 'Nothing here matches', 'CC3333'),
+  ]) {
+    testWidgets('admin can search $name', (tester) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app(const AdminDashboardPage(), admin));
+      await _settle(tester);
+      adminCubit.changePage(section);
+      await _settle(tester);
+      if (hidden != null) {
+        expect(find.textContaining(hidden), findsWidgets);
+      }
+      await tester.enterText(find.byType(TextField), query);
+      await _settle(tester);
+      expect(find.textContaining(kept), findsWidgets);
+      if (hidden != null) expect(find.textContaining(hidden), findsNothing);
+      await tester.tap(find.byTooltip('Clear search'));
+      await _settle(tester);
+      if (hidden != null) {
+        expect(find.textContaining(hidden), findsWidgets);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
+
+  testWidgets('a creator can search their earnings', (tester) async {
+    tester.view.physicalSize = const Size(1000, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      app(const Scaffold(body: CreatorEarningsView(creatorId: 'c1')), creator),
+    );
+    await _settle(tester);
+    expect(find.textContaining('DD4444'), findsWidgets);
+    await tester.enterText(find.byType(TextField), '#cc3333');
+    await _settle(tester);
+    expect(find.textContaining('CC3333'), findsWidgets);
+    expect(find.textContaining('DD4444'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await _settle(tester);
+    expect(find.text('No orders match your search.'), findsOneWidget);
   });
 }

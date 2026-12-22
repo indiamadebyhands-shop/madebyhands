@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/list_search_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_bloc.dart';
 
-class CategoryManagementView extends StatelessWidget {
+class CategoryManagementView extends StatefulWidget {
   const CategoryManagementView({super.key});
+
+  @override
+  State<CategoryManagementView> createState() => _CategoryManagementViewState();
+}
+
+class _CategoryManagementViewState extends State<CategoryManagementView> {
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +21,9 @@ class CategoryManagementView extends StatelessWidget {
           previous.categories != current.categories ||
           previous.isLoading != current.isLoading,
       builder: (context, state) {
-        final categories = state.categories;
+        final categories = state.categories
+            .where((category) => matchesSearch(_query, [category]))
+            .toList();
         return Scaffold(
           backgroundColor: Colors.transparent,
           floatingActionButton: FloatingActionButton.extended(
@@ -24,8 +34,12 @@ class CategoryManagementView extends StatelessWidget {
           ),
           body: Column(
             children: [
+              ListSearchField(
+                hint: 'Search categories',
+                onChanged: (value) => setState(() => _query = value),
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
+                padding: const EdgeInsets.fromLTRB(15, 4, 15, 0),
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
@@ -47,12 +61,16 @@ class CategoryManagementView extends StatelessWidget {
                             Center(
                               child: state.isLoading
                                   ? const CircularProgressIndicator()
-                                  : const Text('No categories yet. Add one!'),
+                                  : Text(
+                                      state.categories.isEmpty
+                                          ? 'No categories yet. Add one!'
+                                          : 'No categories match your search.',
+                                    ),
                             ),
                           ],
                         )
                       : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(15, 15, 15, 90),
+                          padding: const EdgeInsets.fromLTRB(15, 4, 15, 90),
                           physics: const AlwaysScrollableScrollPhysics(),
                           itemCount: categories.length,
                           itemBuilder: (context, index) {

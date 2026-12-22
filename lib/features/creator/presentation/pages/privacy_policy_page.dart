@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/legal/terms_text.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
 
 class PrivacyPolicyPage extends StatelessWidget {
@@ -53,6 +54,10 @@ class PrivacyPolicyPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
+                _buildSection(
+                  title: 'Who we are',
+                  content: resolveTermsText(whoWeAre),
+                ),
                 _buildSection(
                   title: '1. Information We Collect',
                   content:

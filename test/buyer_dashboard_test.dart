@@ -126,7 +126,7 @@ void main() {
 
     await tester.tap(find.text('Filter'));
     await tester.pumpAndSettle();
-    expect(find.text('Filter by category'), findsOneWidget);
+    expect(find.text('Filter products'), findsOneWidget);
     expect(
       find.text('Paintings, Drawing, Fine Art & Traditional Art'),
       findsOneWidget,
@@ -139,19 +139,21 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(
-      find.widgetWithText(
-        CheckboxListTile,
-        'Paintings, Drawing, Fine Art & Traditional Art',
-      ),
+    final paintings = find.widgetWithText(
+      CheckboxListTile,
+      'Paintings, Drawing, Fine Art & Traditional Art',
     );
+    await tester.ensureVisible(paintings);
+    await tester.pumpAndSettle();
+    await tester.tap(paintings);
     await tester.pump();
-    await tester.tap(
-      find.widgetWithText(
-        CheckboxListTile,
-        'Pottery, Ceramics, Clay & Sculpture',
-      ),
+    final pottery = find.widgetWithText(
+      CheckboxListTile,
+      'Pottery, Ceramics, Clay & Sculpture',
     );
+    await tester.ensureVisible(pottery);
+    await tester.pumpAndSettle();
+    await tester.tap(pottery);
     await tester.pump();
     await tester.tap(find.text('Apply (2)'));
     await tester.pumpAndSettle();

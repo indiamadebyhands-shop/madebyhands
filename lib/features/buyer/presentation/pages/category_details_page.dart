@@ -3,9 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:madebyhands/core/constants/product_categories.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
+import 'package:madebyhands/features/buyer/domain/product_filter.dart';
 import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/product_card.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/product_filter_controls.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 
 /// Buyer-facing category storefront backed only by the live product stream.
@@ -37,7 +39,7 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
   bool _showSearch = false;
   String _query = '';
   String _subcategory = 'All';
-  bool _inStockOnly = false;
+  ProductFilter _filter = const ProductFilter();
   double _leftCorner = _cornerRadius;
   double _rightCorner = _cornerRadius;
 
@@ -210,25 +212,25 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
         body: BlocBuilder<BuyerBloc, BuyerState>(
           builder: (context, state) {
             final normalizedQuery = _query.trim().toLowerCase();
-            final categoryProducts = state.products
-                .where(
-                  (product) => productMatchesCategory(
-                    product.allCategories,
-                    widget.categoryTitle,
+            final categoryProducts = _filter.apply(
+              state.products
+                  .where(
+                    (product) => productMatchesCategory(
+                      product.allCategories,
+                      widget.categoryTitle,
+                    ),
+                  )
+                  .where(_matchesSubcategory)
+                  .where(
+                    (product) =>
+                        normalizedQuery.isEmpty ||
+                        product.name.toLowerCase().contains(normalizedQuery) ||
+                        product.description.toLowerCase().contains(
+                          normalizedQuery,
+                        ) ||
+                        product.artisan.toLowerCase().contains(normalizedQuery),
                   ),
-                )
-                .where(_matchesSubcategory)
-                .where((product) => !_inStockOnly || product.inStock)
-                .where(
-                  (product) =>
-                      normalizedQuery.isEmpty ||
-                      product.name.toLowerCase().contains(normalizedQuery) ||
-                      product.description.toLowerCase().contains(
-                        normalizedQuery,
-                      ) ||
-                      product.artisan.toLowerCase().contains(normalizedQuery),
-                )
-                .toList();
+            );
 
             // One sliver (not two) so the panel's overlap strip below can
             // paint over the hero's last pixels instead of being clipped at
@@ -281,11 +283,13 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
         children: [
           Row(
             children: [
-              InStockFilterChip(
-                selected: _inStockOnly,
-                onChanged: (value) => setState(() => _inStockOnly = value),
+              Expanded(
+                child: ProductFilterBar(
+                  filter: _filter,
+                  onChanged: (filter) => setState(() => _filter = filter),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Text(
                 '${products.length} ${products.length == 1 ? 'item' : 'items'}',
                 style: GoogleFonts.montserrat(
@@ -312,13 +316,14 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
                 hasSearch:
                     normalizedQuery.isNotEmpty ||
                     _subcategory != 'All' ||
-                    _inStockOnly,
+                    _filter.inStockOnly ||
+                    _filter.sheetCount > 0,
                 onClear: () {
                   _searchController.clear();
                   setState(() {
                     _query = '';
                     _subcategory = 'All';
-                    _inStockOnly = false;
+                    _filter = ProductFilter(sort: _filter.sort);
                   });
                 },
               ),

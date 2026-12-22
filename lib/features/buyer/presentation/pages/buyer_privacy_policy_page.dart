@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/legal/terms_text.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
@@ -39,6 +40,10 @@ class BuyerPrivacyPolicyPage extends StatelessWidget {
                 const SizedBox(height: 14),
                 const Divider(height: 1),
                 const SizedBox(height: 18),
+                _buildSection(
+                  title: 'Who we are',
+                  content: resolveTermsText(whoWeAre),
+                ),
                 _buildSection(
                   title: '1. Data Collection',
                   content:

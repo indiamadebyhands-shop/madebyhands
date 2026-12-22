@@ -111,10 +111,10 @@ const _buyerTasks = <GuideTask>[
       ], tab: 1),
     ),
     GuideStep(
-      'Tap "Filter" to see only the categories you want. Tap "Creators" to visit a creator\'s store.',
+      'Tap "Sort" to order by price, or "Filter" to choose a price range and category. Tap "Creators" to visit a creator\'s store.',
       Sketch('Explore handmade', [
         SketchField('Search products...', icon: Icons.search),
-        SketchChips(['Filter', 'Creators'], selected: -1, hot: true),
+        SketchChips(['Sort', 'Filter', 'In stock'], selected: -1, hot: true),
         SketchPhotos(2),
       ], tab: 1),
     ),

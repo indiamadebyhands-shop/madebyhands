@@ -6,12 +6,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/core/constants/product_categories.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/domain/entities/public_creator.dart';
+import 'package:madebyhands/features/buyer/domain/product_filter.dart';
 import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/explore_storefronts_page.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/product_card.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/product_filter_controls.dart';
 
 class SearchTab extends StatefulWidget {
   final String userId;
@@ -47,8 +49,7 @@ class SearchTab extends StatefulWidget {
 class _SearchTabState extends State<SearchTab>
     with AutomaticKeepAliveClientMixin<SearchTab> {
   String _query = '';
-  final Set<String> _selectedCategories = {};
-  bool _inStockOnly = false;
+  ProductFilter _filter = const ProductFilter();
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
@@ -94,9 +95,7 @@ class _SearchTabState extends State<SearchTab>
     void apply() {
       _searchController.clear();
       _query = '';
-      _selectedCategories
-        ..clear()
-        ..add(category);
+      _filter = ProductFilter(categories: {category});
     }
 
     // The notifier may fire during the first build; defer setState then.
@@ -124,7 +123,7 @@ class _SearchTabState extends State<SearchTab>
         offset: query.length,
       );
       _query = query;
-      _selectedCategories.clear();
+      _filter = const ProductFilter();
     }
 
     if (SchedulerBinding.instance.schedulerPhase ==
@@ -136,121 +135,6 @@ class _SearchTabState extends State<SearchTab>
       setState(apply);
     } else {
       apply();
-    }
-  }
-
-  bool _matchesCategory(Product product) {
-    if (_selectedCategories.isEmpty) return true;
-    return _selectedCategories.any(
-      (category) => productMatchesCategory(product.allCategories, category),
-    );
-  }
-
-  Future<void> _openCategoryFilter() async {
-    // Admin's categories collection is the single source of truth — no
-    // hardcoded fallback list here.
-    final state = context.read<BuyerBloc>().state;
-    final categories = [...state.categories];
-    final draftSelection = Set<String>.from(_selectedCategories);
-    final selection = await showModalBottomSheet<Set<String>>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => FractionallySizedBox(
-          heightFactor: 0.88,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 12, 12),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          BuyerHeading('Filter by category', size: 19),
-                          SizedBox(height: 4),
-                          Text(
-                            'Select one or more categories',
-                            style: TextStyle(color: BuyerColors.body),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Close filters',
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  itemCount: categories.length,
-                  itemBuilder: (context, index) {
-                    final category = categories[index];
-                    return CheckboxListTile(
-                      value: draftSelection.contains(category),
-                      title: Text(
-                        category,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      onChanged: (selected) {
-                        setModalState(() {
-                          selected == true
-                              ? draftSelection.add(category)
-                              : draftSelection.remove(category);
-                        });
-                      },
-                    );
-                  },
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: BuyerColors.line)),
-                ),
-                child: Row(
-                  children: [
-                    TextButton(
-                      onPressed: () => setModalState(draftSelection.clear),
-                      child: const Text('Clear all'),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () => Navigator.pop(
-                          context,
-                          Set<String>.from(draftSelection),
-                        ),
-                        child: Text(
-                          draftSelection.isEmpty
-                              ? 'Show all products'
-                              : 'Apply (${draftSelection.length})',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (selection != null && mounted) {
-      setState(() {
-        _selectedCategories
-          ..clear()
-          ..addAll(selection);
-      });
     }
   }
 
@@ -276,11 +160,9 @@ class _SearchTabState extends State<SearchTab>
                 ).contains(normalizedCategoryQuery),
               )
               .toList();
-          final products = state.products.where((product) {
+          final searched = state.products.where((product) {
             final normalizedQuery = _query.trim().toLowerCase();
-            final matchesCategory = _matchesCategory(product);
-            final matchesQuery =
-                normalizedQuery.isEmpty ||
+            return normalizedQuery.isEmpty ||
                 product.name.toLowerCase().contains(normalizedQuery) ||
                 product.artisan.toLowerCase().contains(normalizedQuery) ||
                 product.description.toLowerCase().contains(normalizedQuery) ||
@@ -290,10 +172,8 @@ class _SearchTabState extends State<SearchTab>
                   (category) =>
                       productMatchesCategory(product.allCategories, category),
                 );
-            return matchesCategory &&
-                matchesQuery &&
-                (!_inStockOnly || product.inStock);
-          }).toList();
+          });
+          final products = _filter.apply(searched);
           final normalizedQuery = _query.trim().toLowerCase();
           final creators = normalizedQuery.isEmpty
               ? <PublicCreator>[]
@@ -339,41 +219,13 @@ class _SearchTabState extends State<SearchTab>
                     Row(
                       children: [
                         Expanded(
-                          child: Wrap(
-                            spacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: _openCategoryFilter,
-                                icon: const Icon(Icons.tune, size: 18),
-                                label: Text(
-                                  _selectedCategories.isEmpty
-                                      ? 'Filter'
-                                      : 'Filter (${_selectedCategories.length})',
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 40),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  side: const BorderSide(
-                                    color: BuyerColors.gold,
-                                    width: 1.1,
-                                  ),
-                                ),
-                              ),
-                              InStockFilterChip(
-                                selected: _inStockOnly,
-                                onChanged: (value) =>
-                                    setState(() => _inStockOnly = value),
-                              ),
-                              if (_selectedCategories.isNotEmpty)
-                                TextButton(
-                                  onPressed: () =>
-                                      setState(_selectedCategories.clear),
-                                  child: const Text('Clear'),
-                                ),
-                            ],
+                          child: ProductFilterBar(
+                            filter: _filter,
+                            // Admin's categories collection is the single
+                            // source of truth, with no fallback list here.
+                            categories: state.categories,
+                            onChanged: (filter) =>
+                                setState(() => _filter = filter),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -387,16 +239,16 @@ class _SearchTabState extends State<SearchTab>
                         ),
                       ],
                     ),
-                    if (_selectedCategories.isNotEmpty) ...[
+                    if (_filter.categories.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       SizedBox(
                         height: 36,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
-                          itemCount: _selectedCategories.length,
+                          itemCount: _filter.categories.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 8),
                           itemBuilder: (context, index) {
-                            final category = _selectedCategories.elementAt(
+                            final category = _filter.categories.elementAt(
                               index,
                             );
                             return InputChip(
@@ -406,7 +258,10 @@ class _SearchTabState extends State<SearchTab>
                                 overflow: TextOverflow.ellipsis,
                               ),
                               onDeleted: () => setState(
-                                () => _selectedCategories.remove(category),
+                                () => _filter = _filter.copyWith(
+                                  categories: {..._filter.categories}
+                                    ..remove(category),
+                                ),
                               ),
                             );
                           },

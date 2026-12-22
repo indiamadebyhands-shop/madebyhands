@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/list_search_field.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_order.dart';
@@ -19,6 +20,7 @@ class CreatorEarningsView extends StatefulWidget {
 class _CreatorEarningsViewState extends State<CreatorEarningsView> {
   late final Stream<List<CreatorOrder>> _orders = serviceLocator<CreatorRepository>()
       .watchCreatorOrders(widget.creatorId);
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +63,16 @@ class _CreatorEarningsViewState extends State<CreatorEarningsView> {
         final upcoming = sum(
           orders.where((order) => !isPaidOut(order) && !OrderStatus.isDelivered(order.status)),
         );
+
+        final shown = orders
+            .where(
+              (order) => matchesSearch(_query, [
+                orderNumber(order.id),
+                OrderStatus.label(order.status),
+                for (final item in order.items) item.name,
+              ]),
+            )
+            .toList();
 
         return ListView(
           padding: const EdgeInsets.all(20),
@@ -123,6 +135,21 @@ class _CreatorEarningsViewState extends State<CreatorEarningsView> {
               ),
             ),
             const SizedBox(height: 12),
+            if (orders.isNotEmpty)
+              ListSearchField(
+                hint: 'Search by order number or product',
+                padding: const EdgeInsets.only(bottom: 12),
+                onChanged: (value) => setState(() => _query = value),
+              ),
+            if (orders.isNotEmpty && shown.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  'No orders match your search.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.mutedText),
+                ),
+              ),
             if (orders.isEmpty)
               Card(
                 elevation: 1,
@@ -143,7 +170,7 @@ class _CreatorEarningsViewState extends State<CreatorEarningsView> {
                 ),
               )
             else
-              for (final order in orders)
+              for (final order in shown)
                 Card(
                   elevation: 1,
                   color: const Color(0xFFFAF6EE).withValues(alpha: 0.95),

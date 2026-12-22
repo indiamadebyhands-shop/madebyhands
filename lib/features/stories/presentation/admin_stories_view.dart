@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/list_search_field.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:madebyhands/core/constants/image_upload.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
@@ -24,6 +25,7 @@ class _AdminStoriesViewState extends State<AdminStoriesView> {
   late final StoryRepository _repository = serviceLocator<StoryRepository>();
   late final Stream<List<Story>> _stories = _repository.watchAll();
   bool _seeding = false;
+  String _query = '';
 
   void _log(String action, String summary, String targetId) {
     serviceLocator<AdminLogRepository>().log(
@@ -200,67 +202,92 @@ class _AdminStoriesViewState extends State<AdminStoriesView> {
         ],
       );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(15, 15, 15, 90),
-      itemCount: stories.length,
-      itemBuilder: (context, index) {
-        final story = stories[index];
-        return Card(
-          child: ListTile(
-            onTap: () => _edit(story),
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox(
-                width: 52,
-                height: 52,
-                child: story.imageUrl.startsWith('http')
-                    ? Image.network(
-                        story.imageUrl,
-                        cacheWidth: 156,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const ColoredBox(
-                          color: AppColors.outline,
-                          child: Icon(Icons.image_not_supported_outlined),
+    final shown = stories
+        .where(
+          (story) => matchesSearch(_query, [story.title, story.description]),
+        )
+        .toList();
+    return Column(
+      children: [
+        ListSearchField(
+          hint: 'Search stories and facts',
+          onChanged: (value) => setState(() => _query = value),
+        ),
+        Expanded(
+          child: shown.isEmpty
+              ? const Center(
+                  child: Text(
+                    'No stories or facts match your search.',
+                    style: TextStyle(color: AppColors.mutedText),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(15, 15, 15, 90),
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) {
+                    final story = shown[index];
+                    return Card(
+                      child: ListTile(
+                        onTap: () => _edit(story),
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: story.imageUrl.startsWith('http')
+                                ? Image.network(
+                                    story.imageUrl,
+                                    cacheWidth: 156,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const ColoredBox(
+                                      color: AppColors.outline,
+                                      child: Icon(
+                                        Icons.image_not_supported_outlined,
+                                      ),
+                                    ),
+                                  )
+                                : const ColoredBox(
+                                    color: AppColors.outline,
+                                    child: Icon(Icons.image_outlined),
+                                  ),
+                          ),
                         ),
-                      )
-                    : const ColoredBox(
-                        color: AppColors.outline,
-                        child: Icon(Icons.image_outlined),
+                        title: Text(
+                          story.title.isEmpty ? 'Untitled draft' : story.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          story.isDraft
+                              ? '${story.kind.label} · Draft — tap to finish'
+                              : '${story.kind.label} · ${story.isPublished ? 'Visible' : 'Hidden'}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // A draft is published by finishing it in the editor.
+                            if (!story.isDraft)
+                              Switch(
+                                value: story.isPublished,
+                                onChanged: (value) =>
+                                    _togglePublished(story, value),
+                              ),
+                            IconButton(
+                              onPressed: () => _delete(story),
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.redAccent,
+                              ),
+                              tooltip: 'Delete entry',
+                            ),
+                          ],
+                        ),
                       ),
-              ),
-            ),
-            title: Text(
-              story.title.isEmpty ? 'Untitled draft' : story.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              story.isDraft
-                  ? '${story.kind.label} · Draft — tap to finish'
-                  : '${story.kind.label} · ${story.isPublished ? 'Visible' : 'Hidden'}',
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // A draft is published by finishing it in the editor.
-                if (!story.isDraft)
-                  Switch(
-                    value: story.isPublished,
-                    onChanged: (value) => _togglePublished(story, value),
-                  ),
-                IconButton(
-                  onPressed: () => _delete(story),
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: Colors.redAccent,
-                  ),
-                  tooltip: 'Delete entry',
+                    );
+                  },
                 ),
-              ],
-            ),
-          ),
-        );
-      },
+        ),
+      ],
     );
   }
 }

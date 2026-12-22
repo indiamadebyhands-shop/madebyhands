@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/list_search_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -83,6 +84,9 @@ class _PayoutOrder {
     this.releasedAt,
   });
 
+  bool matches(String query) =>
+      matchesSearch(query, [creatorName, orderNumber(id), OrderStatus.label(status)]);
+
   String get shortId =>
       id.length > 6 ? id.substring(id.length - 6).toUpperCase() : id.toUpperCase();
 }
@@ -144,6 +148,7 @@ class _FinanceBody extends StatefulWidget {
 class _FinanceBodyState extends State<_FinanceBody> {
   final Stream<QuerySnapshot<Map<String, dynamic>>> _orders =
       FirebaseFirestore.instance.collection('orders').snapshots();
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -189,11 +194,15 @@ class _FinanceBodyState extends State<_FinanceBody> {
                   text:
                       'The app does not send money. Pay the creator from your own bank first, then tap "Mark as paid" to record it.',
                 ),
+                ListSearchField(
+                  hint: 'Search by creator or order number',
+                  onChanged: (value) => setState(() => _query = value),
+                ),
                 Expanded(
                   child: TabBarView(
                     children: [
-                      _PendingTab(summary: summary),
-                      _HistoryTab(summary: summary),
+                      _PendingTab(summary: summary, query: _query.trim()),
+                      _HistoryTab(summary: summary, query: _query.trim()),
                     ],
                   ),
                 ),
@@ -209,13 +218,23 @@ class _FinanceBodyState extends State<_FinanceBody> {
 class _PendingTab extends StatelessWidget {
   final _FinanceSummary summary;
 
-  const _PendingTab({required this.summary});
+  /// While searching, the totals make way for the matching orders.
+  final String query;
+
+  const _PendingTab({required this.summary, required this.query});
 
   @override
   Widget build(BuildContext context) {
+    final releasable = summary.releasable
+        .where((order) => order.matches(query))
+        .toList();
+    final awaiting = summary.awaiting
+        .where((order) => order.matches(query))
+        .toList();
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        if (query.isEmpty) ...[
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
@@ -254,7 +273,7 @@ class _PendingTab extends StatelessWidget {
                     ),
                     SmallStat(
                       label: 'Awaiting delivery',
-                      value: '${summary.awaiting.length} orders',
+                      value: '${awaiting.length} orders',
                     ),
                   ],
                 ),
@@ -263,6 +282,7 @@ class _PendingTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
+        ],
         Row(
           children: [
             const Expanded(
@@ -272,7 +292,7 @@ class _PendingTab extends StatelessWidget {
               ),
             ),
             Text(
-              '${summary.releasable.length} delivered',
+              '${releasable.length} delivered',
               style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
             ),
           ],
@@ -283,10 +303,14 @@ class _PendingTab extends StatelessWidget {
           style: TextStyle(color: AppColors.mutedText, fontSize: 12),
         ),
         const SizedBox(height: 12),
-        if (summary.releasable.isEmpty)
-          const _EmptyBox(message: 'No payouts waiting to be released.')
+        if (releasable.isEmpty)
+          _EmptyBox(
+            message: query.isEmpty
+                ? 'No payouts waiting to be released.'
+                : 'Nothing here matches your search.',
+          )
         else
-          for (final order in summary.releasable)
+          for (final order in releasable)
             Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: Padding(
@@ -348,7 +372,7 @@ class _PendingTab extends StatelessWidget {
               ),
             ),
             Text(
-              '₹${summary.awaiting.fold<int>(0, (total, order) => total + order.amount)} owed',
+              '₹${awaiting.fold<int>(0, (total, order) => total + order.amount)} owed',
               style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
             ),
           ],
@@ -359,10 +383,14 @@ class _PendingTab extends StatelessWidget {
           style: TextStyle(color: AppColors.mutedText, fontSize: 12),
         ),
         const SizedBox(height: 12),
-        if (summary.awaiting.isEmpty)
-          const _EmptyBox(message: 'No paid orders in fulfilment.')
+        if (awaiting.isEmpty)
+          _EmptyBox(
+            message: query.isEmpty
+                ? 'No paid orders in fulfilment.'
+                : 'Nothing here matches your search.',
+          )
         else
-          for (final order in summary.awaiting)
+          for (final order in awaiting)
             Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
@@ -392,13 +420,20 @@ class _PendingTab extends StatelessWidget {
 class _HistoryTab extends StatelessWidget {
   final _FinanceSummary summary;
 
-  const _HistoryTab({required this.summary});
+  /// While searching, the totals make way for the matching orders.
+  final String query;
+
+  const _HistoryTab({required this.summary, required this.query});
 
   @override
   Widget build(BuildContext context) {
+    final released = summary.released
+        .where((order) => order.matches(query))
+        .toList();
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        if (query.isEmpty) ...[
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -423,17 +458,22 @@ class _HistoryTab extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                '${summary.released.length} payout(s) released',
+                '${released.length} payout(s) released',
                 style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
             ],
           ),
         ),
         const SizedBox(height: 20),
-        if (summary.released.isEmpty)
-          const _EmptyBox(message: 'No payouts released yet.')
+        ],
+        if (released.isEmpty)
+          _EmptyBox(
+            message: query.isEmpty
+                ? 'No payouts released yet.'
+                : 'Nothing here matches your search.',
+          )
         else
-          for (final order in summary.released)
+          for (final order in released)
             Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(

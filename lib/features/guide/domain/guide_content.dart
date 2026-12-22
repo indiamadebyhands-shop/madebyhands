@@ -83,8 +83,9 @@ const _buyerGuide = <GuideSection>[
   GuideSection('Finding products', Icons.search, [
     GuideTopic('Search and filter', [
       'Open Shop and type a product, category or creator name.',
-      'Tap "Filter" to choose one or more categories, then tap "Apply".',
-      'Tap "Clear" to see everything again.',
+      'Tap "Sort" to order by price, newest or most popular.',
+      'Tap "Filter" to choose a price range, items that can be customised, or one or more categories. Then tap "Apply".',
+      'Tap "In stock" to hide sold-out items, and "Clear" to remove your filters.',
     ]),
     GuideTopic('Browse by category', [
       'On Home, tap a category, or "See all" for the full list.',
@@ -425,7 +426,7 @@ const _adminGuide = <GuideSection>[
     GuideTopic(
       'Verify a creator',
       [
-        'Open Verifications. New requests are in "Pending".',
+        'Open Verifications. New requests are in "Pending". Search by creator, studio or location.',
         'Tap "Review documents" and compare the photo, ID, name and address.',
         'Tap "Verify" if all is well, or "Reject" and write a reason the creator can act on.',
       ],
@@ -440,7 +441,7 @@ const _adminGuide = <GuideSection>[
     GuideTopic(
       'Manage categories',
       [
-        'Open Categories to add or delete a category.',
+        'Open Categories to search, add or delete a category.',
         '"Reset to defaults" replaces the whole list with the original one.',
       ],
       note: 'Products keep their category even if you delete it from the list.',
@@ -458,7 +459,7 @@ const _adminGuide = <GuideSection>[
       'If the refund did not go through, tap "Retry refund".',
     ]),
     GuideTopic('Pay a creator (super admin)', [
-      'Open Payouts & Finance. Delivered orders are under "Pending payouts".',
+      'Open Payouts & Finance. Delivered orders are under "Pending payouts". You can search by creator or order number.',
       'Open the payout to see the creator\'s bank or UPI details.',
       'Send the money yourself from your bank first.',
       'Then tap "Mark as paid". The creator is told, and it moves to "Payout history".',
@@ -487,7 +488,7 @@ const _adminGuide = <GuideSection>[
           'After you clear it, the creator must publish the hidden products again.',
     ),
     GuideTopic('Answer support tickets', [
-      'Open Support and tap a ticket to reply in the chat.',
+      'Open Support, search by name or order number if you need to, and tap a ticket to reply in the chat.',
       'When the problem is solved, tap the tick at the top to mark it as resolved.',
     ]),
     GuideTopic('Give someone admin access (super admin)', [
