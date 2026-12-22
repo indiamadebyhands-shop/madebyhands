@@ -85,4 +85,31 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('No matching works'), findsNothing);
   });
+
+  testWidgets('filter names sit in the middle of their bubbles', (
+    tester,
+  ) async {
+    await usePhoneSurface(tester);
+    await tester.pumpWidget(buildPage(kProductCategories.first));
+    await tester.pumpAndSettle();
+
+    void expectCentred(Finder label, Finder bubble) {
+      final text = tester.getCenter(label);
+      final middle = tester.getRect(bubble.first).center;
+      expect(text.dx, closeTo(middle.dx, 0.5));
+      expect(text.dy, closeTo(middle.dy, 0.5));
+    }
+
+    // "All" starts selected; the name after it is in a dark bubble.
+    final all = find.text('All');
+    expectCentred(
+      all,
+      find.ancestor(of: all, matching: find.byType(CustomPaint)),
+    );
+    final other = find.text('Painting');
+    expectCentred(
+      other,
+      find.ancestor(of: other, matching: find.byType(DecoratedBox)),
+    );
+  });
 }

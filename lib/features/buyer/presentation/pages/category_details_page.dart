@@ -508,26 +508,23 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
                             flareRadius: _flare,
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 9.5,
-                            ),
-                            child: Text(
-                              filter,
-                              style: GoogleFonts.montserrat(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF331818),
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            child: Center(
+                              widthFactor: 1,
+                              child: Text(
+                                filter,
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF331818),
+                                ),
                               ),
                             ),
                           ),
                         )
                       : Container(
                           margin: const EdgeInsets.only(bottom: 4.5),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 7.5,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.35),
                             borderRadius: BorderRadius.circular(18),
@@ -536,12 +533,15 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
                               width: 0.8,
                             ),
                           ),
-                          child: Text(
-                            filter,
-                            style: GoogleFonts.montserrat(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
+                          child: Center(
+                            widthFactor: 1,
+                            child: Text(
+                              filter,
+                              style: GoogleFonts.montserrat(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
