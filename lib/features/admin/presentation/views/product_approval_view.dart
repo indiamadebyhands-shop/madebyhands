@@ -18,6 +18,25 @@ class ProductApprovalView extends StatefulWidget {
 class _ProductApprovalViewState extends State<ProductApprovalView> {
   final Stream<QuerySnapshot<Map<String, dynamic>>> _products =
       FirebaseFirestore.instance.collection('products').snapshots();
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool _matches(CreatorProduct product) {
+    final needle = _query.trim().toLowerCase();
+    if (needle.isEmpty) return true;
+    return [
+      product.name,
+      product.creatorName,
+      product.category,
+      ...product.categories,
+    ].join('\n').toLowerCase().contains(needle);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,42 +54,89 @@ class _ProductApprovalViewState extends State<ProductApprovalView> {
           unselectedLabelColor: AppColors.mutedText,
           indicatorColor: AppColors.primary,
         ),
-        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: _products,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Center(child: Text('Could not load products: ${snapshot.error}'));
-            }
-            if (!snapshot.hasData) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
-              );
-            }
-            final products = snapshot.data!.docs
-                .map((doc) => CreatorProductModel.fromJson(doc.data(), doc.id))
-                .toList()
-              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-            List<CreatorProduct> withStatus(String status) => products
-                .where((p) => p.status.toLowerCase() == status)
-                .toList();
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _query = value),
+                decoration: InputDecoration(
+                  hintText: 'Search by product, creator or category',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
+                  isDense: true,
+                ),
+              ),
+            ),
+            Expanded(
+              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: _products,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text('Could not load products: ${snapshot.error}'),
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    );
+                  }
+                  final products =
+                      snapshot.data!.docs
+                          .map(
+                            (doc) => CreatorProductModel.fromJson(
+                              doc.data(),
+                              doc.id,
+                            ),
+                          )
+                          .toList()
+                        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+                  List<CreatorProduct> withStatus(String status) => products
+                      .where(
+                        (p) => p.status.toLowerCase() == status && _matches(p),
+                      )
+                      .toList();
+                  final searching = _query.trim().isNotEmpty;
 
-            return TabBarView(
-              children: [
-                _ProductGrid(
-                  products: withStatus('pending approval'),
-                  emptyMessage: 'No products waiting for approval.',
-                ),
-                _ProductGrid(
-                  products: withStatus('approved'),
-                  emptyMessage: 'No approved products.',
-                ),
-                _ProductGrid(
-                  products: withStatus('rejected'),
-                  emptyMessage: 'No rejected products.',
-                ),
-              ],
-            );
-          },
+                  return TabBarView(
+                    children: [
+                      _ProductGrid(
+                        products: withStatus('pending approval'),
+                        emptyMessage: searching
+                            ? 'No pending products match your search.'
+                            : 'No products waiting for approval.',
+                      ),
+                      _ProductGrid(
+                        products: withStatus('approved'),
+                        emptyMessage: searching
+                            ? 'No approved products match your search.'
+                            : 'No approved products.',
+                      ),
+                      _ProductGrid(
+                        products: withStatus('rejected'),
+                        emptyMessage: searching
+                            ? 'No rejected products match your search.'
+                            : 'No rejected products.',
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -87,7 +153,10 @@ class _ProductGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (products.isEmpty) {
       return Center(
-        child: Text(emptyMessage, style: const TextStyle(color: AppColors.mutedText)),
+        child: Text(
+          emptyMessage,
+          style: const TextStyle(color: AppColors.mutedText),
+        ),
       );
     }
     return GridView.builder(
@@ -119,7 +188,9 @@ class _ProductTile extends StatelessWidget {
       child: InkWell(
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => ProductReviewPage(product: product)),
+          MaterialPageRoute(
+            builder: (_) => ProductReviewPage(product: product),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,20 +219,29 @@ class _ProductTile extends StatelessWidget {
                     product.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
                   Text(
                     'by ${product.creatorName}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.mutedText),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.mutedText,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '₹${product.price.round()} · Stock ${product.stock}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.primary),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.primary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   if (!isPending)
@@ -169,12 +249,16 @@ class _ProductTile extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Text(
                         isApproved
-                            ? (product.isActive ? 'LIVE' : 'APPROVED · NOT LIVE')
+                            ? (product.isActive
+                                  ? 'LIVE'
+                                  : 'APPROVED · NOT LIVE')
                             : 'REJECTED',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: isApproved ? Colors.green.shade700 : Colors.red,
+                          color: isApproved
+                              ? Colors.green.shade700
+                              : Colors.red,
                         ),
                       ),
                     ),
@@ -183,13 +267,17 @@ class _ProductTile extends StatelessWidget {
                       if (!isRejected)
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => rejectProductWithReason(context, product),
+                            onPressed: () =>
+                                rejectProductWithReason(context, product),
                             style: OutlinedButton.styleFrom(
                               padding: EdgeInsets.zero,
                               foregroundColor: Colors.red,
                               minimumSize: const Size(0, 32),
                             ),
-                            child: const Text('Reject', style: TextStyle(fontSize: 11)),
+                            child: const Text(
+                              'Reject',
+                              style: TextStyle(fontSize: 11),
+                            ),
                           ),
                         ),
                       if (isPending) const SizedBox(width: 4),
@@ -201,7 +289,10 @@ class _ProductTile extends StatelessWidget {
                               padding: EdgeInsets.zero,
                               minimumSize: const Size(0, 32),
                             ),
-                            child: const Text('Approve', style: TextStyle(fontSize: 11)),
+                            child: const Text(
+                              'Approve',
+                              style: TextStyle(fontSize: 11),
+                            ),
                           ),
                         ),
                     ],
@@ -233,7 +324,10 @@ void approveProduct(BuildContext context, CreatorProduct product) {
 
 /// Asks for a mandatory reason, then rejects [product]. Returns true when
 /// the rejection was submitted.
-Future<bool> rejectProductWithReason(BuildContext context, CreatorProduct product) async {
+Future<bool> rejectProductWithReason(
+  BuildContext context,
+  CreatorProduct product,
+) async {
   final authState = context.read<AuthBloc>().state;
   final admin = authState is AuthSuccess ? authState.user : null;
   final adminBloc = context.read<AdminBloc>();

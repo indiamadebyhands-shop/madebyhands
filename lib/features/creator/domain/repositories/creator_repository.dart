@@ -118,6 +118,7 @@ class ProductInput {
   final String creatorName;
   final bool isCustomizable;
   final bool? isFramed;
+  final bool? isPrinted;
   final List<CustomizationInput> customizations;
 
   const ProductInput({
@@ -136,6 +137,7 @@ class ProductInput {
     required this.creatorName,
     this.isCustomizable = false,
     this.isFramed,
+    this.isPrinted,
     this.customizations = const [],
   });
 }

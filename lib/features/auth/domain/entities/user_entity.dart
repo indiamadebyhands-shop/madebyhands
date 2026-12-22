@@ -9,6 +9,10 @@ class UserEntity {
   final List<String> roles;
   final bool isVerified;
   final bool isSuspended;
+
+  /// The person paused their own account; signing in again switches it back
+  /// on. Only filled in where an administrator lists users.
+  final bool isDeactivated;
   final int creatorModerationLevel;
   final String creatorModerationReason;
 
@@ -21,6 +25,7 @@ class UserEntity {
     List<String>? roles,
     this.isVerified = false,
     this.isSuspended = false,
+    this.isDeactivated = false,
     this.creatorModerationLevel = 0,
     this.creatorModerationReason = '',
   }) : roles = List.unmodifiable(

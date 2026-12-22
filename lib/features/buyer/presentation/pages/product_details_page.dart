@@ -315,6 +315,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
             ),
             if (product.materials.isNotEmpty ||
                 product.dimensions.isNotEmpty ||
+                product.isFramed != null ||
+                product.isPrinted != null ||
                 product.shippingInfo.isNotEmpty) ...[
               const SizedBox(height: 20),
               const BuyerHeading('Product information'),
@@ -328,6 +330,16 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                 _DetailLine(
                   icon: Icons.straighten,
                   text: 'Dimensions: ${product.dimensions}',
+                ),
+              if (product.isFramed != null)
+                _DetailLine(
+                  icon: Icons.crop_original,
+                  text: 'Framed: ${product.isFramed! ? 'Yes' : 'No'}',
+                ),
+              if (product.isPrinted != null)
+                _DetailLine(
+                  icon: Icons.print_outlined,
+                  text: 'Printed: ${product.isPrinted! ? 'Yes' : 'No'}',
                 ),
               if (product.shippingInfo.isNotEmpty)
                 _DetailLine(

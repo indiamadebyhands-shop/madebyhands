@@ -140,6 +140,37 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
     }
   }
 
+  Future<void> _confirmDeactivation() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Deactivate account?'),
+        content: const Text(
+          'Your account is paused and you are signed out. Your orders, saved '
+          'addresses and favourites are kept, and you stop getting reminders. '
+          'Sign in again any time to switch it back on.\n\n'
+          'You cannot deactivate while an order is still in progress.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Deactivate'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      context.read<AuthBloc>().add(
+        AuthDeactivateAccountRequested(widget.page.user.uid),
+      );
+      Navigator.pop(context); // Close account settings page
+    }
+  }
+
   void _message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
@@ -211,6 +242,21 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
             const SizedBox(height: 24),
             const Divider(height: 1),
             const SizedBox(height: 20),
+            Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
+                leading: const Icon(Icons.pause_circle_outline),
+                title: const Text('Deactivate Account'),
+                subtitle: const Text(
+                  'Take a break. Sign in again to switch it back on.',
+                ),
+                onTap: _confirmDeactivation,
+              ),
+            ),
+            const SizedBox(height: 12),
             Card(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),

@@ -16,7 +16,16 @@ class OrderDetailPage extends StatelessWidget {
   final BuyerOrder order;
   final Stream<BuyerOrder>? orderUpdates;
 
-  const OrderDetailPage({super.key, required this.order, this.orderUpdates});
+  /// Puts this order's items back in the cart. The Reorder button is shown
+  /// only when this is provided.
+  final void Function(BuyerOrder order)? onReorder;
+
+  const OrderDetailPage({
+    super.key,
+    required this.order,
+    this.orderUpdates,
+    this.onReorder,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +45,18 @@ class OrderDetailPage extends StatelessWidget {
             const SizedBox(width: 4),
           ],
         ),
+        bottomNavigationBar: onReorder == null
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: FilledButton.icon(
+                    onPressed: () => onReorder!(order),
+                    icon: const Icon(Icons.replay),
+                    label: const Text('Reorder'),
+                  ),
+                ),
+              ),
         body: orderUpdates == null
             ? _OrderDetailBody(order: order)
             : StreamBuilder<BuyerOrder>(

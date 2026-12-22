@@ -175,6 +175,7 @@ class _UserManagementViewState extends State<UserManagementView>
                             .toList(),
                         isVerified: data['isVerified'] as bool? ?? false,
                         isSuspended: data['isSuspended'] as bool? ?? false,
+                        isDeactivated: data['isDeactivated'] as bool? ?? false,
                         creatorModerationLevel:
                             (data['creatorModerationLevel'] as num?)?.toInt() ??
                             0,
@@ -582,8 +583,16 @@ class _UserTile extends StatelessWidget {
             ),
             _detail(Icons.badge_outlined, user.roleDisplay),
             _detail(
-              user.isSuspended ? Icons.block : Icons.check_circle_outline,
-              user.isSuspended ? 'Suspended' : 'Active',
+              user.isSuspended
+                  ? Icons.block
+                  : user.isDeactivated
+                  ? Icons.pause_circle_outline
+                  : Icons.check_circle_outline,
+              user.isSuspended
+                  ? 'Suspended'
+                  : user.isDeactivated
+                  ? 'Deactivated by the user'
+                  : 'Active',
             ),
           ],
         ),

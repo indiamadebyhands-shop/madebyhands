@@ -94,6 +94,13 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
           onTap: () => _push(const PrivacyPolicyPage()),
         ),
         _buildActionItem(
+          icon: Icons.pause_circle_outline,
+          title: 'Deactivate account',
+          subtitle:
+              'Hide your studio and products. Sign in again to switch them back on',
+          onTap: () => _confirmDeactivation(profile),
+        ),
+        _buildActionItem(
           icon: Icons.delete_forever_outlined,
           title: 'Delete account',
           subtitle:
@@ -230,6 +237,42 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
     );
   }
 
+  Future<void> _confirmDeactivation(CreatorProfile profile) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: const Color(0xFFFAF6EE),
+        title: const Text(
+          'Deactivate account?',
+          style: TextStyle(color: Color(0xFF8B261D)),
+        ),
+        content: const Text(
+          'Your studio and live products are hidden from buyers and you are '
+          'signed out. Nothing is deleted. Sign in again any time and your '
+          'studio and the products that were live come back.\n\n'
+          'You cannot deactivate while an order is still in progress.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF8B261D),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Deactivate'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      context.read<AuthBloc>().add(AuthDeactivateAccountRequested(profile.uid));
+    }
+  }
+
   Future<void> _confirmAccountDeletion(CreatorProfile profile) async {
     final reasonController = TextEditingController();
     final reasonFormKey = GlobalKey<FormState>();
@@ -257,7 +300,7 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
             children: [
               const Text(
                 'Your studio profile, products, payout details and notifications will be permanently deleted. '
-                'Finish or reject any open orders first. This cannot be undone.\n\n'
+                'You cannot delete while an order is still in progress. This cannot be undone.\n\n'
                 'For security you may be asked to sign in again before deleting.',
               ),
               const SizedBox(height: 16),

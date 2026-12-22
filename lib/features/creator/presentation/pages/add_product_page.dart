@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:madebyhands/features/creator/domain/entities/creator_product.dar
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
+import 'package:madebyhands/features/creator/presentation/models/product_draft.dart';
 import 'package:madebyhands/features/creator/presentation/pages/manage_bank_account_page.dart';
 import 'package:madebyhands/init_dependencies.dart';
 
@@ -90,6 +92,9 @@ class _AddProductPageState extends State<AddProductPage> {
   // Is it framed? (Only for 'Paintings, Drawing, Fine Art & Traditional Art')
   bool? _isFramed;
 
+  // Is it printed? Asked together with the framed question.
+  bool? _isPrinted;
+
   final List<File> _imageFiles = [];
   final List<String> _existingImageUrls = [];
 
@@ -97,11 +102,168 @@ class _AddProductPageState extends State<AddProductPage> {
   bool _isCustomizable = false;
   final List<_CustomizationControllers> _customizationList = [];
 
+  // Unfinished new products are kept on the device so going back, or the app
+  // closing, does not lose the creator's work.
+  Timer? _draftTimer;
+  bool _draftFinished = false;
+
+  ProductDraft _collectDraft() => ProductDraft(
+    name: _nameController.text,
+    description: _descriptionController.text,
+    price: _priceController.text,
+    stock: _stockController.text,
+    materials: _materialsController.text,
+    length: _lengthController.text,
+    width: _widthController.text,
+    height: _heightController.text,
+    dimensionUnit: _dimensionUnit,
+    weight: _weightValueController.text,
+    weightUnit: _weightUnit,
+    shipping: _shippingController.text,
+    categories: _selectedCategories.toList(),
+    isFramed: _isFramed,
+    isPrinted: _isPrinted,
+    isCustomizable: _isCustomizable,
+    imagePaths: _imageFiles.map((file) => file.path).toList(),
+    customizations: [
+      for (final c in _customizationList)
+        ProductDraftCustomization(
+          name: c.nameController.text,
+          description: c.descController.text,
+          price: c.priceController.text,
+          isMultipleSelection: c.isMultipleSelection,
+          options: c.options.map((option) => option.text).toList(),
+          imagePaths: c.imageFiles.map((file) => file.path).toList(),
+        ),
+    ],
+  );
+
+  /// Saves the draft a moment after the last change.
+  void _scheduleDraftSave() {
+    if (_isEditing || _draftFinished) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 800), _saveDraftNow);
+  }
+
+  Future<void> _saveDraftNow() async {
+    if (_isEditing || _draftFinished) return;
+    _draftTimer?.cancel();
+    try {
+      await ProductDraftStore.save(widget.profile.uid, _collectDraft());
+    } catch (error) {
+      debugPrint('Could not save the product draft: $error');
+    }
+  }
+
+  Future<void> _discardDraft() async {
+    _draftTimer?.cancel();
+    await ProductDraftStore.clear(widget.profile.uid);
+  }
+
+  /// Photos picked earlier only come back if the files are still on the device.
+  static List<File> _existingFiles(List<String> paths) => kIsWeb
+      ? const []
+      : paths.map(File.new).where((file) => file.existsSync()).toList();
+
+  Future<void> _restoreDraft() async {
+    final draft = await ProductDraftStore.load(widget.profile.uid);
+    if (draft == null || !mounted) return;
+    setState(() {
+      _nameController.text = draft.name;
+      _descriptionController.text = draft.description;
+      _priceController.text = draft.price;
+      _stockController.text = draft.stock;
+      _materialsController.text = draft.materials;
+      _lengthController.text = draft.length;
+      _widthController.text = draft.width;
+      _heightController.text = draft.height;
+      if (_dimensionUnits.contains(draft.dimensionUnit)) {
+        _dimensionUnit = draft.dimensionUnit;
+      }
+      _weightValueController.text = draft.weight;
+      if (_weightUnits.contains(draft.weightUnit)) {
+        _weightUnit = draft.weightUnit;
+      }
+      _shippingController.text = draft.shipping;
+      _selectedCategories
+        ..clear()
+        ..addAll(draft.categories.take(2));
+      _isFramed = draft.isFramed;
+      _isPrinted = draft.isPrinted;
+      _isCustomizable = draft.isCustomizable;
+      _imageFiles
+        ..clear()
+        ..addAll(_existingFiles(draft.imagePaths).take(_maxProductPhotos));
+      for (final c in _customizationList) {
+        c.dispose();
+      }
+      _customizationList.clear();
+      for (final saved in draft.customizations.take(5)) {
+        final controllers = _CustomizationControllers();
+        controllers.nameController.text = saved.name;
+        controllers.descController.text = saved.description;
+        controllers.priceController.text = saved.price;
+        controllers.isMultipleSelection = saved.isMultipleSelection;
+        if (saved.options.isNotEmpty) {
+          for (final option in controllers.options) {
+            option.dispose();
+          }
+          controllers.options
+            ..clear()
+            ..addAll(saved.options.map((o) => TextEditingController(text: o)));
+        }
+        controllers.imageFiles.addAll(_existingFiles(saved.imagePaths));
+        _customizationList.add(controllers);
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Your unfinished product was restored.'),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: 'Start over',
+          onPressed: () async {
+            await _discardDraft();
+            if (!mounted) return;
+            setState(_resetForm);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _resetForm() {
+    _nameController.clear();
+    _descriptionController.clear();
+    _priceController.clear();
+    _stockController.clear();
+    _materialsController.clear();
+    _lengthController.clear();
+    _widthController.clear();
+    _heightController.clear();
+    _weightValueController.clear();
+    _shippingController.clear();
+    _dimensionUnit = _dimensionUnits.first;
+    _weightUnit = _weightUnits.first;
+    _selectedCategories.clear();
+    _isFramed = null;
+    _isPrinted = null;
+    _isCustomizable = false;
+    _imageFiles.clear();
+    for (final c in _customizationList) {
+      c.dispose();
+    }
+    _customizationList.clear();
+  }
+
   @override
   void initState() {
     super.initState();
     final p = widget.initialProduct;
-    if (p == null) _checkPayoutDetails();
+    if (p == null) {
+      _checkPayoutDetails();
+      _restoreDraft();
+    }
     _nameController = TextEditingController(text: p?.name);
     _descriptionController = TextEditingController(text: p?.description);
     _priceController = TextEditingController(text: p?.price.round().toString());
@@ -131,6 +293,7 @@ class _AddProductPageState extends State<AddProductPage> {
       _unparsedWeightHint = p.weight;
     }
     _isFramed = p?.isFramed;
+    _isPrinted = p?.isPrinted;
 
     if (p != null) {
       _existingImageUrls.addAll(p.images);
@@ -182,6 +345,7 @@ class _AddProductPageState extends State<AddProductPage> {
 
   @override
   void dispose() {
+    _draftTimer?.cancel();
     _nameController.dispose();
     _descriptionController.dispose();
     _priceController.dispose();
@@ -300,7 +464,9 @@ class _AddProductPageState extends State<AddProductPage> {
                 .toList(),
           ),
     ];
-    final isFramed = _selectedCategories.contains(kPaintingCategory) ? _isFramed : null;
+    final isArtwork = _selectedCategories.contains(kPaintingCategory);
+    final isFramed = isArtwork ? _isFramed : null;
+    final isPrinted = isArtwork ? _isPrinted : null;
     final price = double.parse(_priceController.text);
     final stock = int.parse(_stockController.text);
 
@@ -337,6 +503,7 @@ class _AddProductPageState extends State<AddProductPage> {
           initial.shippingInfo != _shippingController.text.trim() ||
           initial.isCustomizable != _isCustomizable ||
           initial.isFramed != isFramed ||
+          initial.isPrinted != isPrinted ||
           before != after ||
           _imageFiles.isNotEmpty ||
           !listEquals(initial.images, _existingImageUrls);
@@ -369,6 +536,7 @@ class _AddProductPageState extends State<AddProductPage> {
               : widget.profile.name,
           isCustomizable: _isCustomizable,
           isFramed: isFramed,
+          isPrinted: isPrinted,
           customizations: customizations,
         ),
       ),
@@ -377,7 +545,23 @@ class _AddProductPageState extends State<AddProductPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BuyerBackground(
+    _scheduleDraftSave();
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        // Going back keeps what was typed, unless the product was just sent.
+        if (!didPop || _isEditing || _draftFinished) return;
+        final draft = _collectDraft();
+        if (draft.isEmpty) return;
+        _saveDraftNow();
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Draft saved. Open Add product to carry on where you left off.',
+            ),
+          ),
+        );
+      },
+      child: BuyerBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -415,7 +599,12 @@ class _AddProductPageState extends State<AddProductPage> {
               backgroundColor: success ? null : Colors.red.shade700,
             ),
           );
-          if (success) Navigator.pop(context);
+          if (success) {
+            // The product was sent for review, so the draft is no longer needed.
+            _draftFinished = true;
+            _discardDraft();
+            Navigator.pop(context);
+          }
         },
         buildWhen: (previous, current) =>
             previous.isRunning(CreatorAction.saveProduct) !=
@@ -435,6 +624,7 @@ class _AddProductPageState extends State<AddProductPage> {
             ),
             child: Form(
               key: _formKey,
+              onChanged: _scheduleDraftSave,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -497,6 +687,7 @@ class _AddProductPageState extends State<AddProductPage> {
         },
       ),
     ),
+      ),
     );
   }
 
@@ -1111,6 +1302,52 @@ class _AddProductPageState extends State<AddProductPage> {
     );
   }
 
+  Widget _buildYesNoQuestion({
+    required String title,
+    required String hint,
+    required bool? value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          hint,
+          style: const TextStyle(fontSize: 12, color: AppColors.mutedText),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _ChoiceChip(
+                label: 'No',
+                isSelected: value == false,
+                onSelected: (_) => onChanged(false),
+              ),
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: _ChoiceChip(
+                label: 'Yes',
+                isSelected: value == true,
+                onSelected: (_) => onChanged(true),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildProductDetailsFields() {
     final showIsFramedOption = _selectedCategories.contains(kPaintingCategory);
 
@@ -1247,38 +1484,18 @@ class _AddProductPageState extends State<AddProductPage> {
         ),
         if (showIsFramedOption) ...[
           const SizedBox(height: 20),
-          const Text(
-            'Is it framed?',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primary,
-            ),
+          _buildYesNoQuestion(
+            title: 'Is it framed?',
+            hint: 'Select whether this artwork comes framed.',
+            value: _isFramed,
+            onChanged: (v) => setState(() => _isFramed = v),
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Select whether this artwork comes framed.',
-            style: TextStyle(fontSize: 12, color: AppColors.mutedText),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _ChoiceChip(
-                  label: 'No',
-                  isSelected: _isFramed == false,
-                  onSelected: (v) => setState(() => _isFramed = false),
-                ),
-              ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: _ChoiceChip(
-                  label: 'Yes',
-                  isSelected: _isFramed == true,
-                  onSelected: (v) => setState(() => _isFramed = true),
-                ),
-              ),
-            ],
+          const SizedBox(height: 20),
+          _buildYesNoQuestion(
+            title: 'Is it printed?',
+            hint: 'Select Yes if this is a print, No if it is an original.',
+            value: _isPrinted,
+            onChanged: (v) => setState(() => _isPrinted = v),
           ),
         ],
       ],

@@ -32,6 +32,30 @@ class CreatorOrdersView extends StatefulWidget {
 class _CreatorOrdersViewState extends State<CreatorOrdersView> {
   late final Stream<List<CreatorOrder>> _orders = serviceLocator<CreatorRepository>()
       .watchCreatorOrders(widget.profile.uid);
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// True when [order] matches what was typed: order number, buyer name, a
+  /// product name or the tracking details.
+  static bool _matches(CreatorOrder order, String query) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return true;
+    final haystack = [
+      order.shortId,
+      order.id,
+      order.buyerName,
+      order.consignmentNumber ?? '',
+      order.carrierName ?? '',
+      ...order.items.map((item) => item.name),
+    ].join('\n').toLowerCase();
+    return haystack.contains(needle.startsWith('#') ? needle.substring(1) : needle);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +79,10 @@ class _CreatorOrdersViewState extends State<CreatorOrdersView> {
             child: CircularProgressIndicator(color: Color(0xFF8B261D)),
           );
         }
-        final orders = snapshot.data!;
+        final orders = snapshot.data!
+            .where((order) => _matches(order, _query))
+            .toList();
+        final searching = _query.trim().isNotEmpty;
         final newOrders = orders.where((o) => OrderStatus.isNew(o.status)).toList();
         final active = orders.where((o) => OrderStatus.isInProgress(o.status)).toList();
         final closed = orders
@@ -70,6 +97,29 @@ class _CreatorOrdersViewState extends State<CreatorOrdersView> {
           length: 3,
           child: Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(15, 10, 15, 4),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search by order number, buyer or product',
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    suffixIcon: searching
+                        ? IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                  ),
+                ),
+              ),
               TabBar(
                 labelColor: const Color(0xFF8B261D),
                 indicatorColor: const Color(0xFF8B261D),
@@ -85,17 +135,23 @@ class _CreatorOrdersViewState extends State<CreatorOrdersView> {
                   children: [
                     _OrderList(
                       orders: newOrders,
-                      emptyMessage: 'No new orders.',
+                      emptyMessage: searching
+                          ? 'No new orders match your search.'
+                          : 'No new orders.',
                       profile: widget.profile,
                     ),
                     _OrderList(
                       orders: active,
-                      emptyMessage: 'No orders in progress.',
+                      emptyMessage: searching
+                          ? 'No active orders match your search.'
+                          : 'No orders in progress.',
                       profile: widget.profile,
                     ),
                     _OrderList(
                       orders: closed,
-                      emptyMessage: 'No completed orders yet.',
+                      emptyMessage: searching
+                          ? 'No closed orders match your search.'
+                          : 'No completed orders yet.',
                       profile: widget.profile,
                     ),
                   ],

@@ -37,4 +37,13 @@ final class AuthDeleteAccountRequested extends AuthEvent {
   List<Object> get props => [uid, reason];
 }
 
+final class AuthDeactivateAccountRequested extends AuthEvent {
+  final String uid;
+
+  const AuthDeactivateAccountRequested(this.uid);
+
+  @override
+  List<Object> get props => [uid];
+}
+
 final class AuthLogoutRequested extends AuthEvent {}

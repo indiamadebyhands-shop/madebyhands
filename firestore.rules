@@ -96,7 +96,8 @@ service cloud.firestore {
         (signedIn() && request.auth.uid == userId &&
           resource.data.role in ['buyer', 'creator', 'seller'] &&
           changedKeys().hasOnly([
-            'name', 'phone', 'email', 'updatedAt', 'role', 'roles'
+            'name', 'phone', 'email', 'updatedAt', 'role', 'roles',
+            'isDeactivated', 'deactivatedAt', 'deactivatedProductIds'
           ]) &&
           request.resource.data.role in ['buyer', 'creator'] &&
           request.resource.data.get('roles', []).hasOnly(['buyer', 'creator']) &&

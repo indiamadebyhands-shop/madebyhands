@@ -817,12 +817,46 @@ void main() {
     expect(repository.deletedUid, buyer.uid);
     expect(repository.deletedReason, 'Switching to a different app');
   });
+
+  testWidgets('buyer can deactivate the account after confirming', (
+    tester,
+  ) async {
+    final repository = _FakeAccountAuthRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightThemeMode,
+        home: BlocProvider(
+          create: (_) => AuthBloc(authRepository: repository),
+          child: BuyerAccountPage(
+            user: buyer,
+            repository: repository,
+            onProfileUpdated: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.ensureVisible(find.text('Deactivate Account'));
+    await tester.tap(find.text('Deactivate Account'));
+    await tester.pumpAndSettle();
+    // Cancelling does nothing.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(repository.deactivatedUid, isNull);
+
+    await tester.tap(find.text('Deactivate Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Deactivate'));
+    await tester.pumpAndSettle();
+    expect(repository.deactivatedUid, buyer.uid);
+  });
 }
 
 class _FakeAccountAuthRepository implements AuthRepository {
   String? updatedName;
   String? deletedUid;
   String? deletedReason;
+  String? deactivatedUid;
 
   @override
   Future<Either<Failure, UserEntity>> updateProfile({
@@ -840,6 +874,12 @@ class _FakeAccountAuthRepository implements AuthRepository {
         role: 'buyer',
       ),
     );
+  }
+
+  @override
+  Future<Either<Failure, void>> deactivateAccount(String uid) async {
+    deactivatedUid = uid;
+    return right(null);
   }
 
   @override

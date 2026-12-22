@@ -18,6 +18,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSignUpWithRoleRequested>(_onSignUpWithRoleRequested);
     on<AuthIsUserLoggedIn>(_onIsUserLoggedIn);
     on<AuthDeleteAccountRequested>(_onDeleteAccountRequested);
+    on<AuthDeactivateAccountRequested>(_onDeactivateAccountRequested);
     on<AuthLogoutRequested>(_onLogoutRequested);
   }
 
@@ -83,6 +84,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final res = await _authRepository.deleteAccount(event.uid, event.reason);
     res.fold((failure) {
       // Keep the user signed in and show why deletion did not happen.
+      emit(AuthActionFailed(failure.message));
+      if (previous is AuthSuccess) emit(previous);
+    }, (_) => emit(AuthInitial()));
+  }
+
+  Future<void> _onDeactivateAccountRequested(
+    AuthDeactivateAccountRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final previous = state;
+    emit(AuthLoading());
+    final res = await _authRepository.deactivateAccount(event.uid);
+    res.fold((failure) {
+      // Stay signed in and say why the account was not deactivated.
       emit(AuthActionFailed(failure.message));
       if (previous is AuthSuccess) emit(previous);
     }, (_) => emit(AuthInitial()));

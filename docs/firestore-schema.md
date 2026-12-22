@@ -13,8 +13,14 @@ repository mappers and `firestore.rules` enforce these fields. All amounts are
 - `role`: `buyer`, `creator` (`seller` is a legacy alias), `manager`,
   `super_admin` (legacy `admin` is a manager unless the email is on the root
   super-admin list in `firestore.rules`).
-- Users may change only `name`, `phone`, `email`, `updatedAt` on their own
-  document. Managers may suspend/verify but never change roles; only super
+- Users may change only `name`, `phone`, `email`, `updatedAt` (and the
+  deactivation fields below) on their own document.
+- Deactivation: `isDeactivated`, `deactivatedAt`, `deactivatedProductIds[]`
+  are set when the person pauses their account (blocked while they have an
+  active order). A creator's live products are switched off and their
+  `creator_profiles.isDeactivated` is set; signing in again clears all of it
+  and republishes the products listed in `deactivatedProductIds` that are still
+  `Approved`. Managers may suspend/verify but never change roles; only super
   admins change roles.
 - Subcollections (owner only): `favorites/{productId}`, `addresses/{addressId}` and
   `devices/{fcmToken}` (`token`, `platform`, `updatedAt` — push-notification
@@ -55,7 +61,7 @@ creator; readable by the creator and super admins (Finance).
 `name`, `description`, `images[]`, `category` (display string),
 `categories[]` (1–2 names from the `categories` collection), `price`, `stock`,
 `materials`, `dimensions`, `weight`, `shippingInfo`, `creatorUid`,
-`creatorName`, `status`, `isActive`, `isCustomizable`, `isFramed?`,
+`creatorName`, `status`, `isActive`, `isCustomizable`, `isFramed?`, `isPrinted?`,
 `customizations[]`, `predefinedCustomizations[]`, `orderCount`,
 `wishlistCount`, `approvedBy`, `approvedByEmail`, `approvedAt`,
 `rejectionReason`, `editHistory`, `createdAt`, `updatedAt`.

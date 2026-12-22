@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:madebyhands/core/services/notification_routing.dart';
+import 'package:madebyhands/features/buyer/domain/reorder_plan.dart';
 import 'package:madebyhands/core/constants/share_links.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:madebyhands/features/auth/presentation/widgets/account_switch_confirmation.dart';
+import 'package:madebyhands/features/buyer/domain/entities/buyer_order.dart';
 import 'package:madebyhands/features/buyer/domain/entities/buyer_product_notification.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/domain/entities/public_creator.dart';
@@ -350,6 +352,54 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
     );
   }
 
+  /// Puts the items of a past order back in the cart, skipping any that can
+  /// no longer be bought, then offers to open the cart.
+  void _reorder(BuyerOrder order) {
+    final bloc = context.read<BuyerBloc>();
+    final plan = ReorderPlan.from(
+      order: order,
+      products: bloc.state.products,
+      cartQuantities: bloc.state.cartQuantities,
+    );
+    final messenger = ScaffoldMessenger.of(context);
+    if (plan.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('None of these items can be bought right now.'),
+        ),
+      );
+      return;
+    }
+    for (final line in plan.lines) {
+      bloc.add(BuyerUpdateCartQuantity(line.product, line.quantity));
+      if (!line.selection.isEmpty) {
+        bloc.add(BuyerUpdateProductCustomization(line.product, line.selection));
+      }
+    }
+    final notes = [
+      if (plan.unavailable.isNotEmpty)
+        '${plan.unavailable.join(', ')} ${plan.unavailable.length == 1 ? 'is' : 'are'} no longer available.',
+      if (plan.needsOptions.isNotEmpty)
+        'Check the options for ${plan.needsOptions.join(', ')}.',
+    ];
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          [
+            '${plan.lines.length} ${plan.lines.length == 1 ? 'item' : 'items'} added to your cart.',
+            ...notes,
+          ].join(' '),
+        ),
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: 'View cart',
+          onPressed: () =>
+              buyerTapRequests.value = BuyerTapTarget.cart,
+        ),
+      ),
+    );
+  }
+
   /// Opens the screen a tapped push points at: the cart for a cart reminder,
   /// the notifications list for everything else.
   void _handleNotificationTap() {
@@ -527,6 +577,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                   builder: (_) => OrderHistoryPage(
                     userId: _currentUser.uid,
                     repository: buyerRepository,
+                    onReorder: _reorder,
                   ),
                 ),
               );
@@ -761,6 +812,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                           builder: (_) => OrderHistoryPage(
                             userId: _currentUser.uid,
                             repository: context.read<BuyerBloc>().repository,
+                            onReorder: _reorder,
                           ),
                         ),
                       ),

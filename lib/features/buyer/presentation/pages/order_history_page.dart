@@ -14,10 +14,15 @@ class OrderHistoryPage extends StatefulWidget {
   final String userId;
   final BuyerRepository repository;
 
+  /// Puts an order's items back in the cart. Reorder buttons are shown only
+  /// when this is provided.
+  final void Function(BuyerOrder order)? onReorder;
+
   const OrderHistoryPage({
     super.key,
     required this.userId,
     required this.repository,
+    this.onReorder,
   });
 
   @override
@@ -28,11 +33,29 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
   late final Stream<List<BuyerOrder>> _orders = widget.repository.watchOrders(
     widget.userId,
   );
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// Matches an order by its number, a product name or its status.
+  bool _matches(BuyerOrder order) {
+    final needle = _query.trim().toLowerCase();
+    if (needle.isEmpty) return true;
+    final number = needle.startsWith('#') ? needle.substring(1) : needle;
+    return [
+      order.id,
+      OrderStatus.buyerLabel(order.status),
+      ...order.items.map((item) => item.name),
+    ].join('\n').toLowerCase().contains(number);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final repository = widget.repository;
-    final userId = widget.userId;
     return BuyerBackground(
       child: Scaffold(
         appBar: AppBar(
@@ -52,116 +75,167 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
             if (!snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
-            final orders = snapshot.data!;
-            if (orders.isEmpty) {
+            final allOrders = snapshot.data!;
+            if (allOrders.isEmpty) {
               return const BuyerEmptyState(
                 icon: Icons.receipt_long_outlined,
                 title: 'No orders yet',
                 message: 'Your completed purchases will appear here.',
               );
             }
-            return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-              itemCount: orders.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final order = orders[index];
-                final showRefund =
-                    order.refundStatus != null ||
-                    OrderStatus.isRejectedOrCancelled(order.status);
-                return Card(
-                  child: InkWell(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => OrderDetailPage(
-                          order: order,
-                          orderUpdates: repository
-                              .watchOrders(userId)
-                              .map(
-                                (orders) => orders.firstWhere(
-                                  (candidate) => candidate.id == order.id,
-                                  orElse: () => order,
-                                ),
-                              ),
-                        ),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: BuyerHeading(
-                                  'Order #${order.id.length > 8 ? order.id.substring(order.id.length - 8).toUpperCase() : order.id.toUpperCase()}',
-                                  size: 16,
-                                  color: BuyerColors.ink,
-                                  weight: FontWeight.w700,
-                                  maxLines: 1,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              _StatusChip(status: order.status),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            order.updatedAt == null
-                                ? 'Placed ${_date(order.createdAt)}'
-                                : 'Placed ${_date(order.createdAt)}  ·  Updated ${_dateTime(order.updatedAt!)}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: BuyerColors.muted,
+            final orders = allOrders.where(_matches).toList();
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search by order number or product',
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
                             ),
-                          ),
-                          if (showRefund) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              BuyerRefund.of(order).label,
-                              style: TextStyle(
-                                color: BuyerRefund.of(order).isComplete
-                                    ? Colors.green.shade800
-                                    : Colors.orange.shade900,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                          const Divider(height: 22),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${order.items.length} ${order.items.length == 1 ? 'item' : 'items'}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: BuyerColors.body,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                '₹${order.total}',
-                                style: const TextStyle(
-                                  fontSize: 16.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: BuyerColors.maroon,
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right, size: 22),
-                            ],
-                          ),
-                        ],
-                      ),
                     ),
                   ),
-                );
-              },
+                ),
+                Expanded(
+                  child: orders.isEmpty
+                      ? const BuyerEmptyState(
+                          icon: Icons.search_off,
+                          title: 'No matching orders',
+                          message: 'Try a different order number or product.',
+                        )
+                      : _buildOrderList(context, orders),
+                ),
+              ],
             );
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildOrderList(BuildContext context, List<BuyerOrder> orders) {
+    final repository = widget.repository;
+    final userId = widget.userId;
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      itemCount: orders.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final order = orders[index];
+        final showRefund =
+            order.refundStatus != null ||
+            OrderStatus.isRejectedOrCancelled(order.status);
+        return Card(
+          child: InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => OrderDetailPage(
+                  order: order,
+                  onReorder: widget.onReorder,
+                  orderUpdates: repository
+                      .watchOrders(userId)
+                      .map(
+                        (orders) => orders.firstWhere(
+                          (candidate) => candidate.id == order.id,
+                          orElse: () => order,
+                        ),
+                      ),
+                ),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: BuyerHeading(
+                          'Order #${order.id.length > 8 ? order.id.substring(order.id.length - 8).toUpperCase() : order.id.toUpperCase()}',
+                          size: 16,
+                          color: BuyerColors.ink,
+                          weight: FontWeight.w700,
+                          maxLines: 1,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _StatusChip(status: order.status),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    order.updatedAt == null
+                        ? 'Placed ${_date(order.createdAt)}'
+                        : 'Placed ${_date(order.createdAt)}  ·  Updated ${_dateTime(order.updatedAt!)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: BuyerColors.muted,
+                    ),
+                  ),
+                  if (showRefund) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      BuyerRefund.of(order).label,
+                      style: TextStyle(
+                        color: BuyerRefund.of(order).isComplete
+                            ? Colors.green.shade800
+                            : Colors.orange.shade900,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const Divider(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${order.items.length} ${order.items.length == 1 ? 'item' : 'items'}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: BuyerColors.body,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '₹${order.total}',
+                        style: const TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: BuyerColors.maroon,
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, size: 22),
+                    ],
+                  ),
+                  if (widget.onReorder != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => widget.onReorder!(order),
+                        icon: const Icon(Icons.replay, size: 18),
+                        label: const Text('Reorder'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 

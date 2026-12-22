@@ -58,6 +58,10 @@ class FakeAuthRepository implements AuthRepository {
     required String phone,
   }) async => throw UnimplementedError();
   @override
+  Future<Either<Failure, void>> deactivateAccount(String uid) async =>
+      right(null);
+
+  @override
   Future<Either<Failure, void>> deleteAccount(String uid, String reason) async =>
       throw UnimplementedError();
   @override

@@ -205,6 +205,7 @@ class CreatorRepositoryImpl implements CreatorRepository {
       isActive: false,
       isCustomizable: input.isCustomizable,
       isFramed: input.isFramed,
+      isPrinted: input.isPrinted,
       customizations: customizations,
       createdAt: existing?.createdAt ?? DateTime.now(),
       editHistory: existing == null

@@ -120,7 +120,7 @@ class ProfileTab extends StatelessWidget {
           _ProfileTile(
             icon: Icons.manage_accounts_outlined,
             title: 'Account settings',
-            subtitle: 'Update your name, phone or delete your account',
+            subtitle: 'Update your name, phone, or deactivate or delete your account',
             onTap: onAccount,
           ),
           _ProfileTile(

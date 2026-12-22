@@ -73,7 +73,8 @@ class FirestoreBuyerRepository implements BuyerRepository {
         (snapshot) => snapshot.docs
             .where(
               (document) =>
-                  document.data()['isStorefrontVisible'] as bool? ?? true,
+                  (document.data()['isStorefrontVisible'] as bool? ?? true) &&
+                  document.data()['isDeactivated'] != true,
             )
             .map((document) {
               final data = document.data();
@@ -594,6 +595,8 @@ class FirestoreBuyerRepository implements BuyerRepository {
       dimensions: data['dimensions'] as String? ?? '',
       shippingInfo: data['shippingInfo'] as String? ?? '',
       isCustomizable: data['isCustomizable'] as bool? ?? false,
+      isFramed: data['isFramed'] as bool?,
+      isPrinted: data['isPrinted'] as bool?,
       customizations: customizations,
       orderCount: math.max(0, (data['orderCount'] as num?)?.round() ?? 0),
       wishlistCount: math.max(0, (data['wishlistCount'] as num?)?.round() ?? 0),

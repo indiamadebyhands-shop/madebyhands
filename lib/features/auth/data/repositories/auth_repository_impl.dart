@@ -68,5 +68,9 @@ class AuthRepositoryImpl implements AuthRepository {
       _guard(() => remoteDataSource.deleteAccount(uid, reason));
 
   @override
+  Future<Either<Failure, void>> deactivateAccount(String uid) =>
+      _guard(() => remoteDataSource.deactivateAccount(uid));
+
+  @override
   Future<Either<Failure, void>> signOut() => _guard(remoteDataSource.signOut);
 }

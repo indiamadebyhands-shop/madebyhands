@@ -366,17 +366,10 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
   int get _totalPortfolioImages =>
       _existingPortfolioUrls.length + _portfolioImages.length;
 
-  Future<void> _pickPortfolioImage() async {
-    if (_totalPortfolioImages >= 1) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Maximum 1 banner image allowed. Remove current image to replace.',
-          ),
-        ),
-      );
-      return;
-    }
+  /// Picks and crops a banner. With [replace] the current banner is swapped
+  /// only once a new one has been chosen, so backing out keeps the old one.
+  Future<void> _pickPortfolioImage({bool replace = false}) async {
+    if (!replace && _totalPortfolioImages >= 1) return;
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(
       source: ImageSource.gallery,
@@ -394,9 +387,21 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
         ),
       );
       if (croppedFile != null) {
-        setState(() => _portfolioImages.add(croppedFile));
+        setState(() {
+          _existingPortfolioUrls.clear();
+          _portfolioImages
+            ..clear()
+            ..add(croppedFile);
+        });
       }
     }
+  }
+
+  void _removeBanner() {
+    setState(() {
+      _existingPortfolioUrls.clear();
+      _portfolioImages.clear();
+    });
   }
 
   Future<void> _pickExhibitionImage() async {
@@ -1132,6 +1137,7 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
   }
 
   Widget _buildPortfolioSection() {
+    final hasBanner = _totalPortfolioImages > 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1144,115 +1150,105 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
           ),
         ),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 120,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              if (_totalPortfolioImages < 1) _buildAddPortfolioButton(),
-              ..._existingPortfolioUrls.asMap().entries.map(
-                (e) => _buildExistingPortfolioItem(e.key, e.value),
-              ),
-              ..._portfolioImages.asMap().entries.map(
-                (e) => _buildPortfolioItem(e.key, e.value),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAddPortfolioButton() {
-    return GestureDetector(
-      onTap: _pickPortfolioImage,
-      child: Container(
-        width: 120,
-        height: 120,
-        decoration: BoxDecoration(
-          color: const Color(0xFFFAF6EE),
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: const Color(0xFF8B261D).withValues(alpha: 0.3),
-          ),
-        ),
-        child: const Icon(Icons.add_a_photo_outlined, color: Color(0xFF8A8F82)),
-      ),
-    );
-  }
-
-  Widget _buildExistingPortfolioItem(int index, String url) {
-    return Stack(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 12.0),
-          child: GestureDetector(
-            onTap: () => _showImagePreviewDialog(
-              imageUrl: url,
-              title: 'Banner Picture ${index + 1}',
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: Image.network(
-                url,
-                width: 120,
-                height: 120,
-                fit: BoxFit.cover,
-                cacheWidth: 360,
-                errorBuilder: (_, _, _) => Container(
-                  width: 120,
-                  height: 120,
-                  color: const Color(0xFFEAE7DC),
-                  child: const Icon(Icons.broken_image, color: Colors.grey),
+        if (!hasBanner)
+          GestureDetector(
+            onTap: () => _pickPortfolioImage(),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAF6EE),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: const Color(0xFF8B261D).withValues(alpha: 0.3),
+                  ),
+                ),
+                child: const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.add_a_photo_outlined, color: Color(0xFF8A8F82)),
+                    SizedBox(height: 6),
+                    Text(
+                      'Add banner',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF8A8F82)),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-        ),
-        Positioned(
-          top: 5,
-          right: 5,
-          child: GestureDetector(
-            onTap: () => setState(() => _existingPortfolioUrls.removeAt(index)),
-            child: const CircleAvatar(
-              radius: 12,
-              backgroundColor: Colors.red,
-              child: Icon(Icons.close, size: 16, color: Colors.white),
+          )
+        else ...[
+          // Tapping the banner only previews it; nothing is removed unless the
+          // Remove button below is pressed.
+          GestureDetector(
+            onTap: () => _existingPortfolioUrls.isNotEmpty
+                ? _showImagePreviewDialog(
+                    imageUrl: _existingPortfolioUrls.first,
+                    title: 'Banner Picture',
+                  )
+                : _showImagePreviewDialog(
+                    imageFile: _portfolioImages.first,
+                    title: 'Banner Picture',
+                  ),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: _existingPortfolioUrls.isNotEmpty
+                    ? Image.network(
+                        _existingPortfolioUrls.first,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          color: const Color(0xFFEAE7DC),
+                          child: const Icon(
+                            Icons.broken_image,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      )
+                    : _buildFileImageWidget(
+                        _portfolioImages.first,
+                        width: double.infinity,
+                        height: double.infinity,
+                      ),
+              ),
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPortfolioItem(int index, File file) {
-    return Stack(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 12.0),
-          child: GestureDetector(
-            onTap: () => _showImagePreviewDialog(
-              imageFile: file,
-              title: 'Banner Picture ${index + 1}',
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: _buildFileImageWidget(file, width: 120, height: 120),
-            ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _pickPortfolioImage(replace: true),
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text('Replace'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF8B261D),
+                    side: const BorderSide(color: Color(0xFF8B261D)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _removeBanner,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Remove'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red.shade700,
+                    side: BorderSide(color: Colors.red.shade700),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        Positioned(
-          top: 5,
-          right: 5,
-          child: GestureDetector(
-            onTap: () => setState(() => _portfolioImages.removeAt(index)),
-            child: const CircleAvatar(
-              radius: 12,
-              backgroundColor: Colors.red,
-              child: Icon(Icons.close, size: 16, color: Colors.white),
-            ),
+          const SizedBox(height: 6),
+          const Text(
+            'Tap the banner to preview it. Use Replace to choose a new one, or Remove to delete it.',
+            style: TextStyle(fontSize: 12, color: Color(0xFF8A8F82)),
           ),
-        ),
+        ],
       ],
     );
   }

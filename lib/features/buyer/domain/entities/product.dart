@@ -21,6 +21,10 @@ class Product {
   final String dimensions;
   final String shippingInfo;
   final bool isCustomizable;
+
+  /// Artwork details a creator can state; null when they did not say.
+  final bool? isFramed;
+  final bool? isPrinted;
   final List<BuyerProductCustomization> customizations;
 
   /// Up to two marketplace categories (see kProductCategories). Older
@@ -51,6 +55,8 @@ class Product {
     this.dimensions = '',
     this.shippingInfo = '',
     this.isCustomizable = false,
+    this.isFramed,
+    this.isPrinted,
     this.customizations = const [],
     this.categories = const [],
     this.orderCount = 0,

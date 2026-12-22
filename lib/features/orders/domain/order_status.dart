@@ -107,6 +107,11 @@ abstract final class OrderStatus {
 
   static bool isNew(String value) => normalize(value) == placed;
 
+  /// Still being handled: placed and waiting for the creator, or accepted and
+  /// not yet delivered. Such orders block deleting or deactivating an account
+  /// and deleting a product that is in them.
+  static bool isActive(String value) => isNew(value) || isInProgress(value);
+
   static bool isDelivered(String value) => normalize(value) == delivered;
 
   /// Accepted by the creator and not yet delivered.

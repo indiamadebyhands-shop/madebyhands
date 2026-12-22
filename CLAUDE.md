@@ -150,3 +150,16 @@ The approved terms live in `lib/core/legal/terms_text.dart` (wording must match 
 ## Cart reminders and abandoned carts
 
 The cart itself stays on the device (SharedPreferences). `CartSnapshotSync` (`lib/features/buyer/data/cart_snapshot_sync.dart`, called from `BuyerBloc._persistCart` and on cart load) keeps a tiny summary in `cart_snapshots/{uid}`: `itemCount`, `units`, `firstItemName`, `updatedAt` (cart changed), `lastSeenAt` (any activity, touched at most every 30 min); an empty cart deletes it. Vercel Cron calls `/api/cart-reminders` daily at 13:30 UTC (7 pm IST; Hobby plan = once a day, ±59 min). `server/cartReminders.js` sends ONE push per cart version (idle 24 h to 7 days, `reminderSentAt` older than `updatedAt`) with category `cart`, then stamps `reminderSentAt` (Admin SDK only; rules forbid clients changing it). The admin Overview "Carts left behind" block (`AbandonedCartsSection`, `CartStats`) shows counts plus a list of up to 20 forgotten carts with each buyer's name and email (admins can already read `users`); the Privacy Policy should mention the cart summary. Needs `CRON_SECRET` on Vercel and `firebase deploy --only firestore:rules`.
+
+## Account deactivation, product drafts, reorder
+
+- Deactivate (buyer and creator): `AuthRemoteDataSourceImpl.deactivateAccount`
+  pauses the account; sign-in reactivates it (`_reactivate`). Deleting or
+  deactivating an account, and deleting a product that is in an order, are
+  refused while the related order is active (`OrderStatus.isActive`). The check
+  runs in the app, not in Firestore rules.
+- A new product's form is saved on the device (`ProductDraftStore`) and restored
+  when the creator opens Add product again; it is cleared once the product is
+  sent for review.
+- Reorder (`ReorderPlan`) puts a past order's still-available items back in the
+  cart; notification taps and "View cart" go through `buyerTapRequests`.

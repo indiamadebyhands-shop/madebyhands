@@ -17,7 +17,7 @@ const List<String> kProductCategories = [
   'Other Creative Works',
 ];
 
-/// The category that offers the "Is it framed?" question.
+/// The category that offers the "Is it framed?" and "Is it printed?" questions.
 const String kPaintingCategory = 'Paintings, Drawing, Fine Art & Traditional Art';
 
 /// Older listings stored short, free-form category names. These map them onto

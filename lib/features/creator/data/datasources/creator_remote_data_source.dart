@@ -319,8 +319,37 @@ class CreatorRemoteDataSourceImpl implements CreatorRemoteDataSource {
   }
 
   @override
-  Future<void> deleteProduct(String productId) =>
-      _products.doc(productId).delete();
+  Future<void> deleteProduct(String productId) async {
+    final reference = _products.doc(productId);
+    final data = (await reference.get()).data();
+    final creatorUid =
+        (data?['creatorUid'] ?? data?['creatorId']) as String? ?? '';
+    if (creatorUid.isNotEmpty) {
+      // A product that is part of an order still being handled has to stay
+      // until that order is delivered or closed.
+      final orders = await firestore
+          .collection('orders')
+          .where('creatorId', isEqualTo: creatorUid)
+          .get();
+      final inUse = orders.docs.any((order) {
+        final orderData = order.data();
+        if (!OrderStatus.isActive(orderData['status'] as String? ?? '')) {
+          return false;
+        }
+        return (orderData['items'] as List<dynamic>? ?? const []).any(
+          (item) => item is Map && item['productId'] == productId,
+        );
+      });
+      if (inUse) {
+        throw Exception(
+          'This product is in an order that is still in progress. You can '
+          'delete it once that order is delivered or closed. You can hide it '
+          'from buyers in the meantime.',
+        );
+      }
+    }
+    await reference.delete();
+  }
 
   @override
   Future<void> setProductPublished(String productId, bool published) =>

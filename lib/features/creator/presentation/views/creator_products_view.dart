@@ -34,6 +34,29 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
       );
   ProductSortCriteria _criteria = ProductSortCriteria.date;
   bool _ascending = false;
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// Keeps the products whose name, category or materials contain the text
+  /// typed in the search box.
+  List<CreatorProduct> _filtered(List<CreatorProduct> products) {
+    final needle = _query.trim().toLowerCase();
+    if (needle.isEmpty) return products;
+    return products
+        .where(
+          (p) => [p.name, p.category, ...p.categories, p.materials]
+              .join('\n')
+              .toLowerCase()
+              .contains(needle),
+        )
+        .toList();
+  }
 
   void _showSortOptions() {
     showModalBottomSheet<void>(
@@ -194,7 +217,9 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
               child: CircularProgressIndicator(color: Color(0xFF8B261D)),
             );
           }
-          final products = _sorted(snapshot.data!);
+          final allProducts = _sorted(snapshot.data!);
+          final searching = _query.trim().isNotEmpty;
+          final products = _filtered(allProducts);
           final approved = products.where((p) => p.isApproved).toList();
           final pending = products.where((p) => p.isPendingApproval).toList();
           final rejected = products.where((p) => p.isRejected).toList();
@@ -209,7 +234,7 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Your inventory · ${products.length}',
+                          'Your inventory · ${allProducts.length}',
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -224,6 +249,29 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
                         color: const Color(0xFF8B261D),
                       ),
                     ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 4, 15, 4),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search your products',
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      suffixIcon: searching
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                            )
+                          : null,
+                      isDense: true,
+                    ),
                   ),
                 ),
                 TabBar(
@@ -242,17 +290,23 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
                       _ProductList(
                         profile: widget.profile,
                         products: approved,
-                        emptyMessage: 'No approved products yet.',
+                        emptyMessage: searching
+                            ? 'No approved products match your search.'
+                            : 'No approved products yet.',
                       ),
                       _ProductList(
                         profile: widget.profile,
                         products: pending,
-                        emptyMessage: 'Nothing waiting for review.',
+                        emptyMessage: searching
+                            ? 'No pending products match your search.'
+                            : 'Nothing waiting for review.',
                       ),
                       _ProductList(
                         profile: widget.profile,
                         products: rejected,
-                        emptyMessage: 'No rejected products.',
+                        emptyMessage: searching
+                            ? 'No rejected products match your search.'
+                            : 'No rejected products.',
                       ),
                     ],
                   ),

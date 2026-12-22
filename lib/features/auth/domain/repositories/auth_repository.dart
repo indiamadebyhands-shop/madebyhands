@@ -30,5 +30,8 @@ abstract interface class AuthRepository {
     required String phone,
   });
   Future<Either<Failure, void>> deleteAccount(String uid, String reason);
+
+  /// Pauses the account until the person signs in again.
+  Future<Either<Failure, void>> deactivateAccount(String uid);
   Future<Either<Failure, void>> signOut();
 }

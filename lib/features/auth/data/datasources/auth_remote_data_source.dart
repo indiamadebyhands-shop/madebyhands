@@ -9,6 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:madebyhands/core/services/notification_messaging_service.dart';
 import 'package:madebyhands/features/auth/data/models/user_model.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
+import 'package:madebyhands/features/orders/domain/order_status.dart';
 
 /// True when [error] only means the person closed the Google window or backed
 /// out (web "popup closed", Android "sign in cancelled").
@@ -47,6 +48,10 @@ abstract interface class AuthRemoteDataSource {
     required String phone,
   });
   Future<void> deleteAccount(String uid, String reason);
+
+  /// Pauses the account: it is hidden and signed out, and signing in again
+  /// brings everything back.
+  Future<void> deactivateAccount(String uid);
   Future<void> signOut();
 }
 
@@ -98,6 +103,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final email = user.email ?? '';
       final userDoc = await firestore.collection('users').doc(user.uid).get();
       if (userDoc.exists && userDoc.data() != null) {
+        // Signing in again is how a deactivated account is switched back on.
+        if (userDoc.data()!['isDeactivated'] == true) {
+          await _reactivate(user.uid, userDoc.data()!);
+        }
         return _userFromDocument(userDoc);
       }
       if (UserEntity.presetSuperAdminEmails.contains(email.toLowerCase())) {
@@ -201,6 +210,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     final userDoc = await firestore.collection('users').doc(user.uid).get();
     if (userDoc.exists && userDoc.data() != null) {
+      // Deactivated from another device: this session ends, and signing in
+      // again reactivates the account.
+      if (userDoc.data()!['isDeactivated'] == true) {
+        await signOut();
+        return null;
+      }
       return _userFromDocument(userDoc);
     }
     // Signed in with Firebase but no profile yet: ask for a role.
@@ -245,6 +260,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         'For your security, sign out and sign in again, then delete your account.',
       );
     }
+
+    await _ensureNoActiveOrders(uid, 'delete');
 
     final userDoc = await firestore.collection('users').doc(uid).get();
     final userData = userDoc.data() ?? const <String, dynamic>{};
@@ -309,6 +326,122 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       await googleSignIn.signOut();
     } catch (_) {}
+  }
+
+  /// Stops a delete or deactivate while the person has orders in progress,
+  /// as a buyer or as a creator.
+  Future<void> _ensureNoActiveOrders(String uid, String action) async {
+    final orders = firestore.collection('orders');
+    final results = await Future.wait([
+      orders.where('buyerId', isEqualTo: uid).get(),
+      orders.where('creatorId', isEqualTo: uid).get(),
+    ]);
+    final hasActive = results.any(
+      (snapshot) => snapshot.docs.any(
+        (doc) => OrderStatus.isActive(doc.data()['status'] as String? ?? ''),
+      ),
+    );
+    if (hasActive) {
+      throw Exception(
+        'You have orders in progress, so you cannot $action your account yet. '
+        'Please wait until they are delivered or closed.',
+      );
+    }
+  }
+
+  @override
+  Future<void> deactivateAccount(String uid) async {
+    final currentUser = firebaseAuth.currentUser;
+    if (currentUser == null || currentUser.uid != uid) {
+      throw Exception('Please sign in again before deactivating your account.');
+    }
+    await _ensureNoActiveOrders(uid, 'deactivate');
+
+    final userReference = firestore.collection('users').doc(uid);
+    final userData = (await userReference.get()).data() ?? const {};
+    final role = (userData['role'] as String? ?? '').toLowerCase();
+    final roles = (userData['roles'] as List<dynamic>? ?? const [])
+        .whereType<String>()
+        .map((value) => value.toLowerCase().trim())
+        .toSet();
+
+    // A creator's live listings and storefront are hidden while paused. The
+    // ids are remembered so only these come back on reactivation.
+    final pausedProductIds = <String>[];
+    if (role == 'creator' || role == 'seller' || roles.contains('creator')) {
+      try {
+        final live = await firestore
+            .collection('products')
+            .where('creatorUid', isEqualTo: uid)
+            .where('isActive', isEqualTo: true)
+            .get();
+        for (final doc in live.docs) {
+          await doc.reference.update({
+            'isActive': false,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          pausedProductIds.add(doc.id);
+        }
+      } catch (error) {
+        debugPrint('Could not hide every listing: $error');
+      }
+      try {
+        await firestore.collection('creator_profiles').doc(uid).update({
+          'isDeactivated': true,
+        });
+      } catch (error) {
+        debugPrint('Could not hide the storefront: $error');
+      }
+    }
+
+    // Nothing is deleted, but reminders and pushes stop while paused.
+    await _deleteQuietly(firestore.collection('cart_snapshots').doc(uid));
+    await NotificationMessagingService.instance.unregister();
+    await _deleteQuery(userReference.collection('devices'));
+
+    await userReference.update({
+      'isDeactivated': true,
+      'deactivatedAt': FieldValue.serverTimestamp(),
+      'deactivatedProductIds': pausedProductIds,
+    });
+    await signOut();
+  }
+
+  /// Switches a deactivated account back on: clears the flag, shows the
+  /// storefront again and republishes the listings that were live before.
+  Future<void> _reactivate(String uid, Map<String, dynamic> userData) async {
+    final pausedIds = (userData['deactivatedProductIds'] as List<dynamic>? ??
+            const [])
+        .whereType<String>();
+    await firestore.collection('users').doc(uid).update({
+      'isDeactivated': false,
+      'deactivatedAt': FieldValue.delete(),
+      'deactivatedProductIds': FieldValue.delete(),
+    });
+    try {
+      // Only creators have a storefront; for everyone else this finds nothing.
+      await firestore.collection('creator_profiles').doc(uid).update({
+        'isDeactivated': false,
+      });
+    } on FirebaseException catch (error) {
+      if (error.code != 'not-found') {
+        debugPrint('Could not show the storefront again: $error');
+      }
+    }
+    for (final productId in pausedIds) {
+      try {
+        final reference = firestore.collection('products').doc(productId);
+        final product = await reference.get();
+        // Edited or rejected in the meantime: leave it for review.
+        if (product.data()?['status'] != 'Approved') continue;
+        await reference.update({
+          'isActive': true,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } catch (error) {
+        debugPrint('Could not republish $productId: $error');
+      }
+    }
   }
 
   Future<void> _deleteQuietly(DocumentReference<Map<String, dynamic>> ref) async {

@@ -319,4 +319,40 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('search narrows the order lists and can be cleared', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    repository = _FakeCreatorRepository([_order('shipped')]);
+    serviceLocator.registerSingleton<CreatorRepository>(repository);
+    addTearDown(serviceLocator.reset);
+    await tester.pumpWidget(
+      BlocProvider(
+        create: (_) => CreatorBloc(creatorRepository: repository),
+        child: MaterialApp(
+          theme: AppTheme.lightThemeMode,
+          home: Scaffold(body: CreatorOrdersView(profile: _profile)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Active (1)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'zzz-nothing');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Active (0)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'clay');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Active (1)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'zzz-nothing');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Active (1)'), findsOneWidget);
+  });
 }
