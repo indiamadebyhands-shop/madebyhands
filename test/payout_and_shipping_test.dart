@@ -14,6 +14,7 @@ import 'package:madebyhands/features/creator/domain/repositories/creator_reposit
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
 import 'package:madebyhands/features/creator/presentation/pages/add_product_page.dart';
 import 'package:madebyhands/features/creator/presentation/pages/manage_bank_account_page.dart';
+import 'package:madebyhands/features/creator/presentation/widgets/shipping_time_field.dart';
 import 'package:madebyhands/init_dependencies.dart';
 
 class _FakeCreatorRepository implements CreatorRepository {
@@ -175,5 +176,87 @@ void main() {
       find.text('Shipping Information *', skipOffstage: false),
       findsNothing,
     );
+  });
+
+  group('shipping timeline', () {
+    Future<TextEditingController> open(
+      WidgetTester tester, [
+      String text = '',
+    ]) async {
+      final controller = TextEditingController(text: text);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Form(
+              autovalidateMode: AutovalidateMode.always,
+              child: ShippingTimeField(controller: controller),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return controller;
+    }
+
+    Future<void> pick(WidgetTester tester, String from, String option) async {
+      await tester.tap(find.text(from).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
+    const label = 'Estimated shipping timeline *';
+    const missing = 'Choose an estimated shipping timeline';
+
+    testWidgets('a common choice is saved as it reads', (tester) async {
+      final controller = await open(tester);
+      expect(find.text(missing), findsOneWidget);
+      await pick(tester, label, '5 days');
+      expect(controller.text, '5 days');
+      expect(find.text('Days'), findsNothing);
+    });
+
+    testWidgets('a custom timeline takes a number and days or months', (
+      tester,
+    ) async {
+      final controller = await open(tester);
+      await pick(tester, label, 'Enter your custom timeline');
+      expect(controller.text, isEmpty);
+      expect(find.text('Enter a number above 0'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '12');
+      expect(controller.text, '12 days');
+      await pick(tester, 'Days', 'Months');
+      expect(controller.text, '12 months');
+      await tester.enterText(find.byType(TextField), '1');
+      expect(controller.text, '1 month');
+      await tester.enterText(find.byType(TextField), '0');
+      expect(controller.text, isEmpty);
+    });
+
+    testWidgets('saved answers and restored drafts are shown again', (
+      tester,
+    ) async {
+      final controller = await open(tester, '45 days');
+      expect(find.text('45'), findsOneWidget);
+      controller.text = '7 days';
+      await tester.pumpAndSettle();
+      expect(find.text('7 days'), findsOneWidget);
+      expect(find.text('45'), findsNothing);
+      controller.clear();
+      await tester.pumpAndSettle();
+      expect(find.text(missing), findsOneWidget);
+    });
+
+    testWidgets('older wording is kept until something else is chosen', (
+      tester,
+    ) async {
+      const older = 'Dispatches in 2–3 working days';
+      final controller = await open(tester, older);
+      expect(find.text(older), findsOneWidget);
+      expect(controller.text, older);
+      await pick(tester, older, '2 days');
+      expect(controller.text, '2 days');
+    });
   });
 }

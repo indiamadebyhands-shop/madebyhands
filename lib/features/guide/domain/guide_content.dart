@@ -263,7 +263,8 @@ const _creatorGuide = <GuideSection>[
       [
         'Open Products and tap "Add product".',
         'Add 2 to 6 clear photos.',
-        'Fill in the name, description, price, stock, category (up to 2), materials, dimensions and shipping time.',
+        'Fill in the name, description, price, stock, category (up to 2), materials and dimensions.',
+        'Choose how long shipping takes, such as 5 days. For anything else, pick "Enter your custom timeline", type a number and choose days or months.',
         'For paintings, say whether it is framed and whether it is printed.',
         'Tap "Submit for review".',
       ],

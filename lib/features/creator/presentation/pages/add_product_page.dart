@@ -18,6 +18,7 @@ import 'package:madebyhands/features/creator/presentation/models/product_draft.d
 import 'package:madebyhands/features/creator/presentation/pages/manage_bank_account_page.dart';
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
+import 'package:madebyhands/features/creator/presentation/widgets/shipping_time_field.dart';
 
 class AddProductPage extends StatefulWidget {
   final CreatorProfile profile;
@@ -1482,17 +1483,7 @@ class _AddProductPageState extends State<AddProductPage> {
           ),
         ],
         const SizedBox(height: 15),
-        TextFormField(
-          controller: _shippingController,
-          decoration: const InputDecoration(
-            labelText: 'Estimated shipping timeline *',
-            hintText: 'e.g. Dispatches in 2–3 working days',
-            prefixIcon: Icon(Icons.schedule_outlined),
-          ),
-          validator: (v) => (v == null || v.trim().isEmpty)
-              ? 'Add an estimated shipping timeline'
-              : null,
-        ),
+        ShippingTimeField(controller: _shippingController),
         if (showIsFramedOption) ...[
           const SizedBox(height: 20),
           _buildYesNoQuestion(

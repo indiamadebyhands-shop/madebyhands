@@ -60,7 +60,7 @@ creator; readable by the creator and super admins (Finance).
 
 `name`, `description`, `images[]`, `category` (display string),
 `categories[]` (1–2 names from the `categories` collection), `price`, `stock`,
-`materials`, `dimensions`, `weight`, `shippingInfo`, `creatorUid`,
+`materials`, `dimensions`, `weight`, `shippingInfo` (e.g. `5 days`; older products may hold free text), `creatorUid`,
 `creatorName`, `status`, `isActive`, `isCustomizable`, `isFramed?`, `isPrinted?`,
 `customizations[]`, `predefinedCustomizations[]`, `orderCount`,
 `wishlistCount`, `approvedBy`, `approvedByEmail`, `approvedAt`,
