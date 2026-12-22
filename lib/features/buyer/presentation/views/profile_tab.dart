@@ -4,6 +4,7 @@ import 'package:madebyhands/features/buyer/presentation/pages/about_madebyhands_
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
+import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
 
 class ProfileTab extends StatelessWidget {
   final UserEntity user;
@@ -134,6 +135,14 @@ class ProfileTab extends StatelessWidget {
             title: 'Saved addresses',
             subtitle: 'Manage delivery locations',
             onTap: onAddresses,
+          ),
+          _ProfileTile(
+            icon: Icons.menu_book_outlined,
+            title: 'How to use the app',
+            subtitle: 'Step-by-step help for buying and selling',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const UserGuidePage()),
+            ),
           ),
           _ProfileTile(
             icon: Icons.support_agent_outlined,

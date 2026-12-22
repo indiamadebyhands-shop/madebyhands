@@ -9,6 +9,8 @@ import 'package:madebyhands/features/creator/presentation/pages/creator_verifica
 import 'package:madebyhands/features/creator/presentation/pages/manage_bank_account_page.dart';
 import 'package:madebyhands/features/creator/presentation/pages/privacy_policy_page.dart';
 import 'package:madebyhands/features/creator/presentation/pages/terms_and_conditions_page.dart';
+import 'package:madebyhands/features/guide/domain/guide_content.dart';
+import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
 
 class CreatorProfileView extends StatefulWidget {
   final CreatorProfile profile;
@@ -80,6 +82,14 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
           title: 'Payout details',
           subtitle: 'Bank account and UPI used for your earnings',
           onTap: () => _push(ManageBankAccountPage(profile: profile)),
+        ),
+        _buildActionItem(
+          icon: Icons.menu_book_outlined,
+          title: 'How to use the app',
+          subtitle: 'Step-by-step help for products, orders and payouts',
+          onTap: () => _push(
+            const UserGuidePage(initialAudience: GuideAudience.creator),
+          ),
         ),
         _buildActionItem(
           icon: Icons.description_outlined,

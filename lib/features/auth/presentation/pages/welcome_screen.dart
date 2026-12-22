@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:madebyhands/core/constants/feature_flags.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_privacy_policy_page.dart';
+import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_terms_and_conditions_page.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -141,6 +142,11 @@ class WelcomeScreen extends StatelessWidget {
                               categories: categories,
                               onSignIn: () =>
                                   _signIn(context, isLoading: isLoading),
+                              onGuide: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const UserGuidePage(),
+                                ),
+                              ),
                               onTerms: () => Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (_) =>
@@ -266,6 +272,7 @@ class _LandingBody extends StatelessWidget {
   final bool isLoading;
   final List<_LandingCategory> categories;
   final VoidCallback onSignIn;
+  final VoidCallback onGuide;
   final VoidCallback onTerms;
   final VoidCallback onPrivacy;
 
@@ -276,6 +283,7 @@ class _LandingBody extends StatelessWidget {
     required this.isLoading,
     required this.categories,
     required this.onSignIn,
+    required this.onGuide,
     required this.onTerms,
     required this.onPrivacy,
   });
@@ -362,7 +370,12 @@ class _LandingBody extends StatelessWidget {
                       ),
               ),
               SizedBox(height: wide ? 16 : 19),
-              _Footer(wide: wide, onTerms: onTerms, onPrivacy: onPrivacy),
+              _Footer(
+                wide: wide,
+                onGuide: onGuide,
+                onTerms: onTerms,
+                onPrivacy: onPrivacy,
+              ),
             ],
           ),
         ),
@@ -969,11 +982,13 @@ class _CategoryCard extends StatelessWidget {
 
 class _Footer extends StatelessWidget {
   final bool wide;
+  final VoidCallback onGuide;
   final VoidCallback onTerms;
   final VoidCallback onPrivacy;
 
   const _Footer({
     required this.wide,
+    required this.onGuide,
     required this.onTerms,
     required this.onPrivacy,
   });
@@ -997,7 +1012,11 @@ class _Footer extends StatelessWidget {
               children: [
                 const _Brand(compact: true),
                 const Spacer(),
-                _FooterCenter(onTerms: onTerms, onPrivacy: onPrivacy),
+                _FooterCenter(
+                  onGuide: onGuide,
+                  onTerms: onTerms,
+                  onPrivacy: onPrivacy,
+                ),
                 const Spacer(),
                 const SizedBox(width: 145),
               ],
@@ -1021,10 +1040,15 @@ class _Footer extends StatelessWidget {
 }
 
 class _FooterCenter extends StatelessWidget {
+  final VoidCallback onGuide;
   final VoidCallback onTerms;
   final VoidCallback onPrivacy;
 
-  const _FooterCenter({required this.onTerms, required this.onPrivacy});
+  const _FooterCenter({
+    required this.onGuide,
+    required this.onTerms,
+    required this.onPrivacy,
+  });
 
   @override
   Widget build(BuildContext context) => Column(
@@ -1044,6 +1068,8 @@ class _FooterCenter extends StatelessWidget {
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          _FooterLink(label: 'How to use the app', onTap: onGuide),
+          const Text(' · ', style: TextStyle(color: WelcomeScreen.brownSoft)),
           _FooterLink(label: 'Terms and Conditions', onTap: onTerms),
           const Text(' · ', style: TextStyle(color: WelcomeScreen.brownSoft)),
           _FooterLink(label: 'Privacy Policy', onTap: onPrivacy),

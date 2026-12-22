@@ -18,6 +18,8 @@ import 'package:madebyhands/features/admin/presentation/views/user_management_vi
 import 'package:madebyhands/features/admin/presentation/views/verification_view.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:madebyhands/features/guide/domain/guide_content.dart';
+import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
 import 'package:madebyhands/features/stories/presentation/admin_stories_view.dart';
 import 'package:madebyhands/features/support/presentation/widgets/support_notification_dialog.dart';
 
@@ -127,6 +129,16 @@ const _sections = <_AdminSection>[
     icon: Icons.campaign_outlined,
     selectedIcon: Icons.campaign,
     view: AnnouncementsView(),
+  ),
+  _AdminSection(
+    title: 'How to use the app',
+    menuLabel: 'User guide',
+    icon: Icons.menu_book_outlined,
+    selectedIcon: Icons.menu_book,
+    view: UserGuideView(
+      audiences: GuideAudience.values,
+      initialAudience: GuideAudience.admin,
+    ),
   ),
 ];
 

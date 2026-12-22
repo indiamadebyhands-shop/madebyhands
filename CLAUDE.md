@@ -151,6 +151,10 @@ The approved terms live in `lib/core/legal/terms_text.dart` (wording must match 
 
 The cart itself stays on the device (SharedPreferences). `CartSnapshotSync` (`lib/features/buyer/data/cart_snapshot_sync.dart`, called from `BuyerBloc._persistCart` and on cart load) keeps a tiny summary in `cart_snapshots/{uid}`: `itemCount`, `units`, `firstItemName`, `updatedAt` (cart changed), `lastSeenAt` (any activity, touched at most every 30 min); an empty cart deletes it. Vercel Cron calls `/api/cart-reminders` daily at 13:30 UTC (7 pm IST; Hobby plan = once a day, ±59 min). `server/cartReminders.js` sends ONE push per cart version (idle 24 h to 7 days, `reminderSentAt` older than `updatedAt`) with category `cart`, then stamps `reminderSentAt` (Admin SDK only; rules forbid clients changing it). The admin Overview "Carts left behind" block (`AbandonedCartsSection`, `CartStats`) shows counts plus a list of up to 20 forgotten carts with each buyer's name and email (admins can already read `users`); the Privacy Policy should mention the cart summary. Needs `CRON_SECRET` on Vercel and `firebase deploy --only firestore:rules`.
 
+## In-app user guide
+
+"How to use the app" (`lib/features/guide/`) explains every screen to buyers, creators and admins. The words live in `guide_content.dart` and quote button names exactly, so update them whenever a screen, button or rule changes.
+
 ## Account deactivation, product drafts, reorder
 
 - Deactivate (buyer and creator): `AuthRemoteDataSourceImpl.deactivateAccount`
