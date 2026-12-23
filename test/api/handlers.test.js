@@ -9,6 +9,9 @@ const INCREMENT = Symbol('increment');
 const SERVER_TIME = Symbol('serverTime');
 let store;
 let refunds;
+let pushes;
+let failInbox;
+let failRefund;
 
 function applyValue(previous, value) {
   if (value && value[INCREMENT] !== undefined) return (Number(previous) || 0) + value[INCREMENT];
@@ -21,6 +24,8 @@ function docRef(collection, id) {
   return {
     id,
     key,
+    // Every user has one phone, whose token is their uid.
+    collection: () => ({ get: async () => ({ docs: [{ data: () => ({ token: id }) }] }) }),
     async get() {
       const data = store.get(key);
       return { id, ref: docRef(collection, id), exists: data !== undefined, data: () => (data ? { ...data } : undefined) };
@@ -42,7 +47,21 @@ function writeDoc(key, data, merge) {
 
 let autoId = 0;
 const firestore = {
-  collection: (name) => ({ doc: (id) => docRef(name, id || `auto${++autoId}`) }),
+  collection: (name) => ({
+    doc: (id) => docRef(name, id || `auto${++autoId}`),
+    async add(data) {
+      if (failInbox && name === 'notifications') throw new Error('unavailable');
+      writeDoc(`${name}/auto${++autoId}`, data, false);
+    },
+    where: (field, op, values) => ({
+      async get() {
+        const docs = [...store.entries()]
+          .filter(([key, data]) => key.startsWith(`${name}/`) && values.includes(data[field]))
+          .map(([key]) => ({ id: key.split('/')[1] }));
+        return { docs };
+      },
+    }),
+  }),
   async runTransaction(fn) {
     const writes = [];
     const tx = {
@@ -73,6 +92,12 @@ const fakeAdmin = {
       increment: (n) => ({ [INCREMENT]: n }),
     },
   }),
+  messaging: () => ({
+    async sendEachForMulticast({ tokens, notification, data }) {
+      tokens.forEach((to) => pushes.push({ to, ...notification, ...data }));
+      return { successCount: tokens.length, failureCount: 0, responses: tokens.map(() => ({ success: true })) };
+    },
+  }),
 };
 
 // ------------------------------------------------------- module stubbing
@@ -93,7 +118,7 @@ stub('server/razorpay.js', {
     order: { id: orderId, amount: store.get(`paymentIntents/${orderId}`)?.amount, currency: 'INR' },
     payment: { id: paymentId, amount: store.get(`paymentIntents/${orderId}`)?.amount, currency: 'INR', status: 'captured' },
   }),
-  refundPayment: async (args) => { refunds.push(args); return { id: `rfnd_${refunds.length}` }; },
+  refundPayment: async (args) => { if (failRefund) throw new Error('refund down'); refunds.push(args); return { id: `rfnd_${refunds.length}` }; },
 });
 
 const finalizePayment = require('../../api/finalize-payment');
@@ -116,12 +141,16 @@ function call(handler, body) {
 beforeEach(() => {
   store = new Map();
   refunds = [];
+  pushes = [];
+  failInbox = false;
+  failRefund = false;
   autoId = 0;
   currentUser = { uid: 'buyer-1', email: 'buyer@example.com' };
   process.env.RAZORPAY_KEY_ID = 'rzp_test_key';
   process.env.RAZORPAY_KEY_SECRET = 'secret';
   store.set('users/buyer-1', { name: 'Asha', role: 'buyer' });
   store.set('users/creator-1', { name: 'Clay Studio', role: 'creator' });
+  store.set('users/admin-1', { name: 'Admin', role: 'admin' });
   store.set('products/vase', { name: 'Vase', stock: 3, price: 1200, isActive: true });
   store.set('paymentIntents/order_1', {
     buyerId: 'buyer-1',
@@ -217,4 +246,58 @@ test('orders cannot be rejected after dispatch', async () => {
   currentUser = { uid: 'creator-1' };
   const result = await call(rejectOrder, { orderId });
   assert.equal(result.status, 409);
+});
+
+/** In-app entries as "who: title"; buyers' order entries come from the order. */
+const inbox = () => [...store.entries()]
+  .filter(([key]) => key.startsWith('notifications/'))
+  .map(([, data]) => `${data.type === 'admin' ? 'admins' : data.creatorUid}: ${data.title}`)
+  .sort();
+const pushed = () => pushes.map((push) => `${push.to}: ${push.title}`).sort();
+
+test('a new order tells the creator, the admins and the buyer, once', async () => {
+  const placed = await call(finalizePayment, finalizeBody);
+  await call(finalizePayment, finalizeBody);
+  assert.deepEqual(inbox(), ['admins: New order', 'creator-1: New order received']);
+  assert.deepEqual(pushed(), ['admin-1: New order', 'buyer-1: Order placed', 'creator-1: New order received']);
+  assert.ok(pushes.every((push) => push.category === 'order' && push.targetId === placed.body.order_ids[0]));
+});
+
+test('an order still goes through when notifications fail, and pushes still go out', async () => {
+  failInbox = true;
+  const placed = await call(finalizePayment, finalizeBody);
+  assert.equal(placed.status, 200);
+  assert.equal(refunds.length, 0);
+  assert.equal(pushes.length, 3);
+});
+
+test('a rejection by the creator tells the buyer and the admins', async () => {
+  const placed = await call(finalizePayment, finalizeBody);
+  store.forEach((_, key) => { if (key.startsWith('notifications/')) store.delete(key); });
+  pushes = [];
+  currentUser = { uid: 'creator-1' };
+  await call(rejectOrder, { orderId: placed.body.order_ids[0], reason: 'Out of clay.' });
+  assert.deepEqual(inbox(), ['admins: Order rejected by creator']);
+  assert.deepEqual(pushed(), ['admin-1: Order rejected by creator', 'buyer-1: Order rejected']);
+  assert.match(pushes.find((push) => push.to === 'buyer-1').body, /Out of clay\. You will be refunded in full/);
+});
+
+test('a rejection by an admin tells the buyer and the creator', async () => {
+  const placed = await call(finalizePayment, finalizeBody);
+  store.forEach((_, key) => { if (key.startsWith('notifications/')) store.delete(key); });
+  pushes = [];
+  currentUser = { uid: 'admin-1' };
+  await call(rejectOrder, { orderId: placed.body.order_ids[0], reason: 'Not allowed' });
+  assert.deepEqual(inbox(), ['creator-1: Order rejected']);
+  assert.deepEqual(pushed(), ['buyer-1: Order rejected', 'creator-1: Order rejected']);
+});
+
+test('admins hear about a refund that failed', async () => {
+  const placed = await call(finalizePayment, finalizeBody);
+  failRefund = true;
+  currentUser = { uid: 'creator-1' };
+  const result = await call(rejectOrder, { orderId: placed.body.order_ids[0], reason: 'Out of clay' });
+  assert.equal(result.status, 502);
+  assert.ok(inbox().includes('admins: Refund failed'));
+  assert.ok(pushed().includes('admin-1: Refund failed'));
 });

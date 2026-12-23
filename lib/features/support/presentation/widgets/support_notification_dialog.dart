@@ -67,6 +67,9 @@ class SupportNotificationDialog extends StatelessWidget {
   final String userId;
   final String userRole;
 
+  /// An admin announcement: there is no conversation to open.
+  final bool isAnnouncement;
+
   const SupportNotificationDialog({
     super.key,
     required this.title,
@@ -75,6 +78,7 @@ class SupportNotificationDialog extends StatelessWidget {
     this.ticketId,
     required this.userId,
     required this.userRole,
+    this.isAnnouncement = false,
   });
 
   @override
@@ -90,8 +94,10 @@ class SupportNotificationDialog extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.support_agent_outlined,
+            child: Icon(
+              isAnnouncement
+                  ? Icons.campaign_outlined
+                  : Icons.support_agent_outlined,
               color: AppColors.primary,
               size: 22,
             ),
@@ -143,9 +149,9 @@ class SupportNotificationDialog extends StatelessWidget {
                   color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
-                  'SUPPORT',
-                  style: TextStyle(
+                child: Text(
+                  isAnnouncement ? 'ANNOUNCEMENT' : 'SUPPORT',
+                  style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primary,
@@ -161,32 +167,34 @@ class SupportNotificationDialog extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            FilledButton.icon(
-              onPressed: () {
-                final nav = Navigator.of(context);
-                nav.pop();
-                openSupportConversation(
-                  context: context,
-                  navigator: nav,
-                  ticketId: ticketId ?? '',
-                  userId: userId,
-                  userRole: userRole,
-                );
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+            if (!isAnnouncement) ...[
+              FilledButton.icon(
+                onPressed: () {
+                  final nav = Navigator.of(context);
+                  nav.pop();
+                  openSupportConversation(
+                    context: context,
+                    navigator: nav,
+                    ticketId: ticketId ?? '',
+                    userId: userId,
+                    userRole: userRole,
+                  );
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                minimumSize: const Size(0, 36),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                label: const Text('Open Chat'),
               ),
-              icon: const Icon(Icons.chat_bubble_outline, size: 16),
-              label: const Text('Open Chat'),
-            ),
-            const SizedBox(width: 8),
+              const SizedBox(width: 8),
+            ],
             OutlinedButton(
               onPressed: () => Navigator.pop(context),
               style: OutlinedButton.styleFrom(

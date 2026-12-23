@@ -3,7 +3,7 @@ import 'package:madebyhands/features/orders/domain/order_status.dart';
 
 enum BuyerProductNotificationReason { wishlisted, purchased, both }
 
-enum BuyerNotificationType { newProduct, order, support }
+enum BuyerNotificationType { newProduct, order, support, announcement }
 
 class BuyerProductNotification {
   final String id;
@@ -64,8 +64,26 @@ class BuyerProductNotification {
         customTitle = title,
         customMessage = message;
 
+  /// A message the admins sent to everyone.
+  const BuyerProductNotification.announcement({
+    required this.id,
+    required String title,
+    required String message,
+    required this.publishedAt,
+  })  : product = null,
+        category = '',
+        reason = null,
+        type = BuyerNotificationType.announcement,
+        orderId = null,
+        orderStatus = null,
+        orderRejectionReason = null,
+        ticketId = null,
+        customTitle = title,
+        customMessage = message;
+
   String get title {
-    if (type == BuyerNotificationType.support) {
+    if (type == BuyerNotificationType.support ||
+        type == BuyerNotificationType.announcement) {
       return customTitle ?? 'Support Update';
     }
     if (type != BuyerNotificationType.order) return 'New in $category';
@@ -74,12 +92,14 @@ class BuyerProductNotification {
       OrderStatus.rejected || OrderStatus.cancelled => 'Order rejected',
       OrderStatus.delivered => 'Order delivered',
       OrderStatus.dispatched => 'Order dispatched',
+      OrderStatus.placed => 'Order placed',
       _ => 'Order accepted',
     };
   }
 
   String get message {
-    if (type == BuyerNotificationType.support) {
+    if (type == BuyerNotificationType.support ||
+        type == BuyerNotificationType.announcement) {
       return customMessage ?? '';
     }
     if (type != BuyerNotificationType.order) {
@@ -98,7 +118,7 @@ class BuyerProductNotification {
     if (bucket == OrderStatus.rejected || bucket == OrderStatus.cancelled) {
       final reason = (orderRejectionReason ?? '').trim();
       final reasonText = reason.isEmpty ? '' : ' Reason: $reason.';
-      return 'Order #$orderId was rejected by the creator.$reasonText '
+      return 'Order #$orderId was rejected.$reasonText '
           'You will be refunded in full, and the money reaches your account '
           'within 5 to 7 working days.';
     }
@@ -107,6 +127,9 @@ class BuyerProductNotification {
     }
     if (bucket == OrderStatus.dispatched) {
       return 'Order #$orderId has been dispatched. Track it with the details provided.';
+    }
+    if (bucket == OrderStatus.placed) {
+      return 'Order #$orderId is with the creator. We will tell you when it is accepted.';
     }
     return 'Order #$orderId has been accepted by the creator and is now being prepared.';
   }

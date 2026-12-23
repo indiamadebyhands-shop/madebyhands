@@ -114,6 +114,8 @@ Use one dated section per workday so the three role-based branches can be merged
 - Report a review, product or creator, block people, and a Reports section for admins.
 - Public pages `/privacy` and `/delete-account`; "Who we are" added to the terms.
 - Privacy Policy 1.0 (client's document, effective 23 December 2026) for buyers and creators, and on `/privacy`.
+- Fixed notifications: actions on the website now push to phones; buyers get a push when an order is placed or rejected; a new order no longer says "accepted"; admins hear about new orders, failed refunds and edited products; creators hear about warnings and reinstatement; announcements keep arriving after signing in again.
+- Fixed: admin announcements now also appear in everyone's in-app notifications, not only as a push.
 - Fixed: older accounts without a `roles` field were refused when deleting or deactivating, and a refused delete left a creator's products hidden.
 - Deleting an account now hides it and deletes it after 30 days, as the Privacy Policy says; creator payout records are kept for 8 years.
 - Website design for buyers and creators in laptop browsers (`lib/features/web/`), taken from madebyhands-web.vercel.app. Phones and the Android/iOS apps are unchanged.

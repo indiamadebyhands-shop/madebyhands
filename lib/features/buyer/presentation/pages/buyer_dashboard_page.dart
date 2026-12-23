@@ -72,7 +72,10 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   late final BuyerCubit _navigationCubit;
   late UserEntity _currentUser;
   SavedAddress? _selectedAddress;
-  List<BuyerProductNotification> _notifications = const [];
+  final _liveNotifications = ValueNotifier<List<BuyerProductNotification>>(
+    const [],
+  );
+  List<BuyerProductNotification> get _notifications => _liveNotifications.value;
   final Set<String> _readNotificationIds = {};
   StreamSubscription<List<SavedAddress>>? _addressSubscription;
   StreamSubscription<List<BuyerProductNotification>>? _notificationSubscription;
@@ -283,7 +286,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
         .listen((notifications) {
           if (!mounted) return;
           setState(() {
-            _notifications = notifications;
+            _liveNotifications.value = notifications;
             final activeIds = notifications
                 .map((notification) => notification.id)
                 .toSet();
@@ -345,6 +348,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   @override
   void dispose() {
     buyerTapRequests.removeListener(_handleNotificationTap);
+    _liveNotifications.dispose();
     guideRequests.removeListener(_handleGuideRequest);
     _webPages.current.dispose();
     _accountChanges.dispose();
@@ -791,38 +795,46 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   void _openNotifications() {
     _openNamed(
       'notifications',
-      (_) => BuyerNotificationsPage(
-        notifications: _notifications,
-        readNotificationIds: _readNotificationIds,
-        onNotificationTap: (notification) {
-          setState(() => _readNotificationIds.add(notification.id));
-          _persistReadNotifications();
-          if (notification.type == BuyerNotificationType.support) {
-            showDialog<void>(
-              context: context,
-              builder: (_) => SupportNotificationDialog(
-                title: notification.title,
-                message: notification.message,
-                createdAt: notification.publishedAt,
-                ticketId: notification.ticketId,
-                userId: _currentUser.uid,
-                userRole: 'buyer',
-              ),
-            );
-          } else if (notification.product != null) {
-            _openProduct(notification.product!);
-          } else {
-            _openOrders();
-          }
-        },
-        onMarkAllRead: () {
-          setState(() {
-            _readNotificationIds.addAll(
-              _notifications.map((notification) => notification.id),
-            );
-          });
-          _persistReadNotifications();
-        },
+      // Kept live: a tapped push can open this before the list has loaded.
+      (_) => ValueListenableBuilder(
+        valueListenable: _liveNotifications,
+        builder: (context, notifications, _) => BuyerNotificationsPage(
+          notifications: notifications,
+          readNotificationIds: _readNotificationIds,
+          onNotificationTap: (notification) {
+            setState(() => _readNotificationIds.add(notification.id));
+            _persistReadNotifications();
+            final isAnnouncement =
+                notification.type == BuyerNotificationType.announcement;
+            if (isAnnouncement ||
+                notification.type == BuyerNotificationType.support) {
+              showDialog<void>(
+                context: context,
+                builder: (_) => SupportNotificationDialog(
+                  title: notification.title,
+                  message: notification.message,
+                  createdAt: notification.publishedAt,
+                  ticketId: notification.ticketId,
+                  userId: _currentUser.uid,
+                  userRole: 'buyer',
+                  isAnnouncement: isAnnouncement,
+                ),
+              );
+            } else if (notification.product != null) {
+              _openProduct(notification.product!);
+            } else {
+              _openOrders();
+            }
+          },
+          onMarkAllRead: () {
+            setState(() {
+              _readNotificationIds.addAll(
+                _notifications.map((notification) => notification.id),
+              );
+            });
+            _persistReadNotifications();
+          },
+        ),
       ),
     );
   }

@@ -24,10 +24,8 @@ int? adminSectionForCategory(String? category) => switch (category) {
 /// Screens a tapped push can open for a buyer.
 enum BuyerTapTarget { cart, notifications }
 
-/// The buyer screen for a notification [category], or null for ones that open
-/// nothing (announcements).
-BuyerTapTarget? buyerTargetForCategory(String? category) => switch (category) {
-  'announcement' => null,
+/// The buyer screen for a notification [category].
+BuyerTapTarget buyerTargetForCategory(String? category) => switch (category) {
   'cart' => BuyerTapTarget.cart,
   _ => BuyerTapTarget.notifications,
 };

@@ -1,4 +1,5 @@
 const { getFirebaseAdmin, requireUser } = require('../server/auth');
+const { notify } = require('../server/push');
 const { applyCors, readBody } = require('../server/http');
 
 const SUPER_ADMIN_EMAILS = [
@@ -26,6 +27,16 @@ const ADMIN_ROLES = ['admin', 'manager', 'super_admin'];
  * existing account and keeps its data so it can be reinstated, while
  * deletion removes the account for good after 30 days (server/accountPurge.js).
  */
+/** What the person is told when an admin sets [level]. */
+function moderationNotice(level, reason) {
+  switch (level) {
+    case 1: return { title: 'Warning from MadeByHands', message: `Please fix this to keep selling: ${reason}` };
+    case 2: return { title: 'Your store is hidden', message: `Your store and products are hidden from buyers. Reason: ${reason}` };
+    case 3: return { title: 'Your account is suspended', message: `Reason: ${reason}. Write to contact@madebyhands.shop if you think this is a mistake.` };
+    default: return { title: 'Your account is in good standing', message: 'The restrictions on your account were removed.' };
+  }
+}
+
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
@@ -142,6 +153,12 @@ module.exports = async (req, res) => {
         }
       }
     }
+
+    await notify(admin, firestore, targetUid, {
+      ...moderationNotice(level, reason.replace(/[.\s]+$/, '')),
+      type: 'account',
+      asBuyer: true,
+    });
 
     return res.status(200).json({ success: true, level, immediate });
   } catch (error) {

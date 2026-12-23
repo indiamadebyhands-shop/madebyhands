@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:madebyhands/core/error/failures.dart';
+import 'package:madebyhands/core/services/notification_routing.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/domain/repositories/auth_repository.dart';
@@ -837,6 +839,57 @@ void main() {
     expect(restoredBloc.state.cartQuantities[product.id], product.stock);
   });
 
+  test('an order is only called accepted once the creator accepts it', () {
+    BuyerProductNotification notice(String status) =>
+        BuyerProductNotification.order(
+          id: status,
+          orderId: 'o1',
+          orderStatus: status,
+          publishedAt: DateTime(2026, 12, 23),
+        );
+    expect(notice('Placed').title, 'Order placed');
+    expect(notice('Placed').message, contains('is with the creator'));
+    expect(notice('Confirmed').title, 'Order accepted');
+    expect(notice('In-Transit').title, 'Order dispatched');
+    expect(notice('Delivered').title, 'Order delivered');
+    expect(notice('Rejected').title, 'Order rejected');
+  });
+
+  testWidgets('an announcement shows in the notifications, even when the list '
+      'is opened before it arrives', (tester) async {
+    final inbox = StreamController<List<BuyerProductNotification>>();
+    addTearDown(inbox.close);
+    await tester.pumpWidget(
+      buildDashboard(repository: _InboxRepository(inbox.stream)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+
+    // What tapping the push does.
+    buyerTapRequests.value = buyerTargetForCategory('announcement');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Festive sale'), findsNothing);
+
+    inbox.add([
+      BuyerProductNotification.announcement(
+        id: 'a1',
+        title: 'Festive sale',
+        message: 'Up to 20% off this week',
+        publishedAt: DateTime(2026, 12, 23),
+      ),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Festive sale'), findsOneWidget);
+    expect(find.byIcon(Icons.campaign_outlined), findsOneWidget);
+
+    await tester.tap(find.text('Festive sale'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('ANNOUNCEMENT'), findsOneWidget);
+    expect(find.text('Open Chat'), findsNothing);
+  });
+
   testWidgets('buyer updates profile and deletes the account', (tester) async {
     final repository = _FakeAccountAuthRepository();
     await tester.pumpWidget(
@@ -968,4 +1021,15 @@ class _FakeAccountAuthRepository implements AuthRepository {
 
   @override
   Future<Either<Failure, void>> signOut() async => right(null);
+}
+
+class _InboxRepository extends MockBuyerRepository {
+  _InboxRepository(this.inbox);
+
+  final Stream<List<BuyerProductNotification>> inbox;
+
+  @override
+  Stream<List<BuyerProductNotification>> watchBuyerNotifications(
+    String userId,
+  ) => inbox;
 }

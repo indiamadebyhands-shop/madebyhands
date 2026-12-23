@@ -523,7 +523,7 @@ const _adminGuide = <GuideSection>[
         'Open Announcements, write a short title and message, and tap "Send to everyone".',
       ],
       note:
-          'It goes to every phone that has the app and cannot be taken back. Read it twice first.',
+          'It goes to every phone that has the app and to everyone\'s notifications, and cannot be taken back. Read it twice first.',
     ),
     GuideTopic('See who changed what (super admin)', [
       'Open Activity Logs to see what admins and managers changed, and when.',

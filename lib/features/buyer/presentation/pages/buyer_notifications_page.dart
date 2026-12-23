@@ -59,8 +59,8 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
               eyebrow: 'Inbox',
               title: 'Notifications',
               subtitle:
-                  'Order updates, new pieces in categories you like, and '
-                  'replies.',
+                  'Order updates, new pieces in categories you like, '
+                  'announcements and replies.',
               action: hasUnread
                   ? WebButton(
                       'Mark all read',
@@ -140,6 +140,9 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
                                     : notification.type ==
                                           BuyerNotificationType.support
                                     ? Icons.support_agent_outlined
+                                    : notification.type ==
+                                          BuyerNotificationType.announcement
+                                    ? Icons.campaign_outlined
                                     : Icons.new_releases_outlined,
                               ),
                             ),

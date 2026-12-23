@@ -64,7 +64,8 @@ class NotificationMessagingService {
   StreamSubscription<String>? _tokenRefreshSubscription;
 
   // Push needs a service worker and VAPID key on the web build, which this
-  // project does not set up; the web app uses the in-app lists only.
+  // project does not set up; the web app shows the in-app lists only (it still
+  // sends pushes to phones).
   static bool get _supported => !kIsWeb;
 
   String? get currentUserRole => _currentUserRole;
@@ -159,8 +160,12 @@ class NotificationMessagingService {
       await _tokenRefreshSubscription?.cancel();
       _tokenRefreshSubscription = FirebaseMessaging.instance.onTokenRefresh
           .listen((newToken) => _saveToken(userId, newToken));
+      // Signing out deletes the token, and its topics with it.
+      await FirebaseMessaging.instance.subscribeToTopic(announcementsTopic);
     } catch (error) {
       debugPrint('Could not register this device for push: $error');
+      // Tried again the next time the app rebuilds or comes back.
+      if (_registeredUserId == userId) _registeredUserId = null;
     }
   }
 
@@ -256,7 +261,7 @@ class NotificationMessagingService {
     String? category,
     String? targetId,
   }) async {
-    if (!_supported) return;
+    // Also on the website: the other person may be on a phone.
     try {
       await pushApi.send(
         targetUserId: targetUserId,

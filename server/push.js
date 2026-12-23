@@ -91,7 +91,38 @@ async function pushTo(admin, firestore, target, { title, message, category, targ
   }
 }
 
+/**
+ * Tells one user, or the admin team when [target] is 'admin', both ways: an
+ * entry in their in-app notifications and a push. Best-effort: it never
+ * throws, and one half failing does not stop the other. Entries land in the
+ * creator inbox; [asBuyer] adds them to the buyer inbox too.
+ */
+async function notify(admin, firestore, target, { title, message, type, category, targetId, asBuyer = false }) {
+  const toAdmins = target === 'admin';
+  const entry = {
+    ...(toAdmins ? { type: 'admin', category } : { creatorUid: target, type }),
+    ...(asBuyer ? { userId: target } : {}),
+    title,
+    message,
+    targetId: targetId || '',
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    isRead: false,
+  };
+  const save = async () => {
+    try {
+      await firestore.collection('notifications').add(entry);
+    } catch (error) {
+      console.error('In-app notification not saved:', error.message || error);
+    }
+  };
+  await Promise.all([
+    save(),
+    pushTo(admin, firestore, target, { title, message, category: category || type, targetId }),
+  ]);
+}
+
 module.exports = {
+  notify,
   pushTo,
   ANDROID_CHANNEL_ID, MAX_TITLE, MAX_BODY,
   clean, adminUids, deviceTokens, androidOptions, sendToDevices,

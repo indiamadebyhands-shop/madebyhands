@@ -79,7 +79,7 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
       builder: (context) => AlertDialog(
         title: const Text('Send to everyone?'),
         content: const Text(
-          'This notification goes to every phone that has the app. It cannot be recalled.',
+          'This goes to every phone that has the app and to everyone\'s notifications. It cannot be recalled.',
         ),
         actions: [
           TextButton(
@@ -144,7 +144,8 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Appears as a notification on every phone with the app installed.',
+            'Appears as a notification on every phone with the app, and in '
+            'everyone\'s notifications inside the app and on the website.',
             style: TextStyle(color: AppColors.mutedText),
           ),
           const SizedBox(height: 14),

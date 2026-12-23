@@ -315,14 +315,13 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
       if (approve) 'editHistory': FieldValue.delete(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    final notifTitle = approve ? 'Product approved' : 'Product needs changes';
+    final notifMessage = approve
+        ? (creatorVerified
+              ? '"$name" is now live in your storefront.'
+              : '"$name" was approved and will go live once your account is verified.')
+        : '"$name" was not approved. Reason: ${(rejectionReason ?? '').trim()}';
     if (creatorUid.isNotEmpty) {
-      final notifTitle = approve ? 'Product approved' : 'Product needs changes';
-      final notifMessage = approve
-          ? (creatorVerified
-                ? '"$name" is now live in your storefront.'
-                : '"$name" was approved and will go live once your account is verified.')
-          : '"$name" was not approved. Reason: ${(rejectionReason ?? '').trim()}';
-
       batch.set(firestore.collection('notifications').doc(), {
         'creatorUid': creatorUid,
         'title': notifTitle,
@@ -332,7 +331,10 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
         'createdAt': FieldValue.serverTimestamp(),
         'isRead': false,
       });
+    }
+    await batch.commit();
 
+    if (creatorUid.isNotEmpty) {
       NotificationMessagingService.sendPushNotification(
         targetUserId: creatorUid,
         title: notifTitle,
@@ -341,7 +343,6 @@ class AdminRemoteDataSourceImpl implements AdminRemoteDataSource {
         targetId: productId,
       );
     }
-    await batch.commit();
   }
 
   /// Firestore ids cannot contain '/', which category names may.

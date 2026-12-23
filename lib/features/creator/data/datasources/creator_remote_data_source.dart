@@ -315,7 +315,31 @@ class CreatorRemoteDataSourceImpl implements CreatorRemoteDataSource {
     final data = product.toJson()
       ..remove('createdAt')
       ..['updatedAt'] = FieldValue.serverTimestamp();
-    await _products.doc(product.id).update(data);
+    final creatorName = product.creatorName.isEmpty
+        ? 'A creator'
+        : product.creatorName;
+    final message =
+        '$creatorName edited "${product.name}". It needs approval again.';
+    final batch = firestore.batch()
+      ..update(_products.doc(product.id), data)
+      ..set(_notifications.doc(), {
+        'type': 'admin',
+        'category': 'product_submission',
+        'title': 'Edited product awaiting review',
+        'message': message,
+        'targetId': product.id,
+        'createdAt': FieldValue.serverTimestamp(),
+        'isRead': false,
+      });
+    await batch.commit();
+
+    NotificationMessagingService.sendPushNotification(
+      targetUserId: 'admin',
+      title: 'Edited product awaiting review',
+      message: message,
+      category: 'product_submission',
+      targetId: product.id,
+    );
   }
 
   @override

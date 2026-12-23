@@ -6,6 +6,7 @@ const SERVER_TIME = Symbol('serverTime');
 const DELETE_FIELD = Symbol('deleteField');
 let store;
 let authUpdates;
+let pushes;
 
 function writeDoc(key, data) {
   const next = { ...(store.get(key) || {}) };
@@ -22,6 +23,7 @@ function docRef(collection, id) {
     id,
     key,
     path: key,
+    collection: () => ({ get: async () => ({ docs: [{ data: () => ({ token: id }) }] }) }),
     async get() {
       const data = store.get(key);
       return {
@@ -37,6 +39,7 @@ const firestore = {
   collection(name) {
     return {
       doc: (id) => docRef(name, id),
+      async add(data) { writeDoc(`${name}/new`, data); },
       where() {
         return { get: async () => ({ docs: [] }) };
       },
@@ -52,6 +55,12 @@ const fakeAdmin = {
     FieldValue: {
       serverTimestamp: () => SERVER_TIME,
       delete: () => DELETE_FIELD,
+    },
+  }),
+  messaging: () => ({
+    async sendEachForMulticast(message) {
+      pushes.push(message);
+      return { successCount: 1, failureCount: 0, responses: [{ success: true }] };
     },
   }),
   auth: () => ({
@@ -109,6 +118,7 @@ beforeEach(() => {
     ['creator_profiles/dual-role-1', { isStorefrontVisible: true }],
   ]);
   authUpdates = [];
+  pushes = [];
 });
 
 test('first warning works when creator is currently using the buyer role', async () => {
@@ -130,4 +140,11 @@ test('first warning works when creator is currently using the buyer role', async
   assert.deepEqual(authUpdates, [
     { uid: 'dual-role-1', changes: { disabled: false } },
   ]);
+  // They are told, in the app and on the phone.
+  const { title, message, creatorUid, userId } = store.get('notifications/new');
+  assert.deepEqual({ creatorUid, userId }, { creatorUid: 'dual-role-1', userId: 'dual-role-1' });
+  assert.equal(title, 'Warning from MadeByHands');
+  assert.match(message, /Update the prohibited listing/);
+  assert.deepEqual(pushes[0].tokens, ['dual-role-1']);
+  assert.equal(pushes[0].notification.title, title);
 });

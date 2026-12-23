@@ -26,12 +26,12 @@ void main() {
       expect(buyerTargetForCategory('cart'), BuyerTapTarget.cart);
     });
 
-    test('announcements open nothing', () {
-      expect(buyerTargetForCategory('announcement'), isNull);
-    });
-
     test('everything else opens the notifications list', () {
       expect(buyerTargetForCategory('order'), BuyerTapTarget.notifications);
+      expect(
+        buyerTargetForCategory('announcement'),
+        BuyerTapTarget.notifications,
+      );
       expect(
         buyerTargetForCategory('support_reply'),
         BuyerTapTarget.notifications,

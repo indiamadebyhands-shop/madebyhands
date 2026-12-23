@@ -2,7 +2,7 @@ const { getFirebaseAdmin, requireUser } = require('../server/auth');
 const { computeOrderFees, DEFAULT_PERCENT_FEE } = require('../server/fees');
 const { applyCors, getRazorpayCredentials, readBody } = require('../server/http');
 const { verifyCapturedPayment, refundPayment } = require('../server/razorpay');
-const { pushTo } = require('../server/push');
+const { notify, pushTo } = require('../server/push');
 
 const REQUIRED_ADDRESS_FIELDS = ['recipientName', 'phone', 'addressLine', 'city', 'state', 'postalCode'];
 
@@ -201,35 +201,36 @@ module.exports = async (req, res) => {
     });
 
     if (!result.duplicate) {
-      try {
-        const batch = firestore.batch();
-        let index = 0;
-        for (const [creatorId, items] of grouped) {
-          const itemCount = items.reduce((count, item) => count + item.quantity, 0);
-          batch.set(firestore.collection('notifications').doc(), {
-            creatorUid: creatorId,
-            title: 'New order received',
-            message: `${buyerName} ordered ${itemCount} item(s). Confirm the order to start fulfilment.`,
-            type: 'order',
-            createdAt: FieldValue.serverTimestamp(),
-            isRead: false,
-            targetId: result.orderIds[index++],
-          });
-        }
-        await batch.commit();
-        index = 0;
-        for (const [creatorId, items] of grouped) {
-          const itemCount = items.reduce((count, item) => count + item.quantity, 0);
-          await pushTo(admin, firestore, creatorId, {
-            title: 'New order received',
-            message: `${buyerName} ordered ${itemCount} item(s). Confirm the order to start fulfilment.`,
-            category: 'order',
-            targetId: result.orderIds[index++],
-          });
-        }
-      } catch (error) {
-        console.error('Creator order notification failed:', error.message || error);
-      }
+      const count = result.orderIds.length;
+      await Promise.all([
+        ...[...grouped].flatMap(([creatorId, items], index) => {
+          const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+          const targetId = result.orderIds[index];
+          return [
+            notify(admin, firestore, creatorId, {
+              title: 'New order received',
+              message: `${buyerName} ordered ${itemCount} item(s). Confirm the order to start fulfilment.`,
+              type: 'order',
+              targetId,
+            }),
+            notify(admin, firestore, 'admin', {
+              title: 'New order',
+              message: `${buyerName} ordered ${itemCount} item(s) from ${items[0].creatorName || 'a creator'}.`,
+              category: 'order',
+              targetId,
+            }),
+          ];
+        }),
+        // The buyer's in-app entry is built from the order itself.
+        pushTo(admin, firestore, user.uid, {
+          title: count > 1 ? 'Orders placed' : 'Order placed',
+          message: count > 1
+            ? `Your ${count} orders are with their creators. We will tell you when each one is accepted.`
+            : 'Your order is with the creator. We will tell you when it is accepted.',
+          category: 'order',
+          targetId: result.orderIds[0],
+        }),
+      ]);
     }
     return res.status(200).json({ success: true, order_ids: result.orderIds });
   } catch (error) {

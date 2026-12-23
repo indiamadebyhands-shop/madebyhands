@@ -1,7 +1,7 @@
 const { getFirebaseAdmin, requireUser } = require('../server/auth');
 const { applyCors, getRazorpayCredentials, readBody } = require('../server/http');
 const { refundPayment } = require('../server/razorpay');
-const { pushTo } = require('../server/push');
+const { notify, pushTo } = require('../server/push');
 
 const SUPER_ADMIN_EMAILS = [
   'adhirajjain364@gmail.com',
@@ -120,49 +120,40 @@ module.exports = async (req, res) => {
 
     const order = outcome.order;
 
-    // Let the creator know when someone else (an admin) rejected their
-    // order, and let admins know when the creator rejected it themselves
-    // (so moderation can follow up) — but never both, and never when an
-    // admin rejects their own order. Best-effort: a notification failure
-    // never affects the rejection/refund response.
+    // The buyer always hears about it. The creator does when an admin rejected
+    // their order, and the admins do when the creator rejected it (so
+    // moderation can follow up).
+    const shortId = orderId.slice(-6).toUpperCase();
     if (!outcome.alreadyRejected) {
-      try {
-        if (isAdmin && order.creatorId && order.creatorId !== user.uid) {
-          await firestore.collection('notifications').add({
-            creatorUid: order.creatorId,
-            title: 'Order rejected',
-            message: `Order #${orderId.slice(-6).toUpperCase()} was rejected by an admin. Reason: ${reason}`,
-            type: 'order',
-            targetId: orderId,
-            createdAt: FieldValue.serverTimestamp(),
-            isRead: false,
-          });
-          await pushTo(admin, firestore, order.creatorId, {
-            title: 'Order rejected',
-            message: `Order #${orderId.slice(-6).toUpperCase()} was rejected by an admin. Reason: ${reason}`,
-            category: 'order',
-            targetId: orderId,
-          });
-        } else if (!isAdmin) {
-          await firestore.collection('notifications').add({
-            type: 'admin',
-            category: 'order_rejected',
-            title: 'Order rejected by creator',
-            message: `Order #${orderId.slice(-6).toUpperCase()} was rejected by its creator. Reason: ${reason}`,
-            targetId: orderId,
-            createdAt: FieldValue.serverTimestamp(),
-            isRead: false,
-          });
-          await pushTo(admin, firestore, 'admin', {
-            title: 'Order rejected by creator',
-            message: `Order #${orderId.slice(-6).toUpperCase()} was rejected by its creator. Reason: ${reason}`,
-            category: 'order_rejected',
-            targetId: orderId,
-          });
-        }
-      } catch (notifyError) {
-        console.error('Order rejection notification failed:', notifyError.message || notifyError);
+      const refundNote = order.refundStatus === 'processing'
+        ? ' You will be refunded in full within 5 to 7 working days.'
+        : '';
+      const messages = [];
+      if (order.buyerId) {
+        // The buyer's in-app entry is built from the order itself.
+        messages.push(pushTo(admin, firestore, order.buyerId, {
+          title: 'Order rejected',
+          message: `Order #${shortId} was rejected. Reason: ${reason.replace(/[.\s]+$/, '')}.${refundNote}`,
+          category: 'order',
+          targetId: orderId,
+        }));
       }
+      if (isAdmin && order.creatorId && order.creatorId !== user.uid) {
+        messages.push(notify(admin, firestore, order.creatorId, {
+          title: 'Order rejected',
+          message: `Order #${shortId} was rejected by an admin. Reason: ${reason}`,
+          type: 'order',
+          targetId: orderId,
+        }));
+      } else if (!isAdmin) {
+        messages.push(notify(admin, firestore, 'admin', {
+          title: 'Order rejected by creator',
+          message: `Order #${shortId} was rejected by its creator. Reason: ${reason}`,
+          category: 'order_rejected',
+          targetId: orderId,
+        }));
+      }
+      await Promise.all(messages);
     }
 
     const needsRefund = order.paymentStatus === 'paid' && order.paymentId && order.refundStatus !== 'refunded';
@@ -191,6 +182,15 @@ module.exports = async (req, res) => {
     } catch (refundError) {
       console.error('Order rejection refund failed:', refundError.message || refundError);
       await orderRef.update({ refundStatus: 'failed', updatedAt: FieldValue.serverTimestamp() }).catch(() => {});
+      // An admin who is rejecting or retrying sees the error on screen.
+      if (!isAdmin) {
+        await notify(admin, firestore, 'admin', {
+          title: 'Refund failed',
+          message: `The refund for order #${shortId} did not go through. Retry it from Orders.`,
+          category: 'order',
+          targetId: orderId,
+        });
+      }
       return res.status(502).json({
         success: false,
         rejected: true,

@@ -227,6 +227,7 @@ class FirestoreSupportRepository implements SupportRepository {
   }) async {
     final ticketRef = _tickets.doc(ticketId);
     final batch = firestore.batch();
+    final pushes = <Future<void> Function()>[]; // sent once it is saved
 
     batch.set(ticketRef.collection('messages').doc(), {
       'senderId': senderId,
@@ -266,13 +267,13 @@ class FirestoreSupportRepository implements SupportRepository {
             'isRead': false,
           });
 
-          NotificationMessagingService.sendPushNotification(
+          pushes.add(() => NotificationMessagingService.sendPushNotification(
             targetUserId: ticketUserId,
             title: 'New reply on support ticket',
             message: replyMsg,
             category: 'support_reply',
             targetId: ticketId,
-          );
+          ));
         }
       } else {
         final replyMsg =
@@ -288,23 +289,27 @@ class FirestoreSupportRepository implements SupportRepository {
           'isRead': false,
         });
 
-        NotificationMessagingService.sendPushNotification(
+        pushes.add(() => NotificationMessagingService.sendPushNotification(
           targetUserId: 'admin',
           title: 'New reply on support ticket',
           message: replyMsg,
           category: 'support_reply',
           targetId: ticketId,
-        );
+        ));
       }
     }
 
     await batch.commit();
+    for (final push in pushes) {
+      push();
+    }
   }
 
   @override
   Future<void> resolveTicket(String ticketId) async {
     final ticketRef = _tickets.doc(ticketId);
     final batch = firestore.batch();
+    final pushes = <Future<void> Function()>[]; // sent once it is saved
 
     batch.update(ticketRef, {
       'status': 'resolved',
@@ -338,13 +343,13 @@ class FirestoreSupportRepository implements SupportRepository {
           'isRead': false,
         });
 
-        NotificationMessagingService.sendPushNotification(
+        pushes.add(() => NotificationMessagingService.sendPushNotification(
           targetUserId: ticketUserId,
           title: 'Support ticket resolved',
           message: userResolvedMsg,
           category: 'support_resolved',
           targetId: ticketId,
-        );
+        ));
       }
 
       batch.set(firestore.collection('notifications').doc(), {
@@ -358,15 +363,18 @@ class FirestoreSupportRepository implements SupportRepository {
         'isRead': false,
       });
 
-      NotificationMessagingService.sendPushNotification(
+      pushes.add(() => NotificationMessagingService.sendPushNotification(
         targetUserId: 'admin',
         title: 'Support ticket closed',
         message: adminResolvedMsg,
         category: 'support_resolved',
         targetId: ticketId,
-      );
+      ));
     }
 
     await batch.commit();
+    for (final push in pushes) {
+      push();
+    }
   }
 }

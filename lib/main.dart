@@ -119,8 +119,6 @@ class _MyAppState extends State<MyApp> {
       role: user.role,
       onNotificationTap: (data) {
         final category = data['category'] as String?;
-        // Announcements have no screen of their own to open.
-        if (category == 'announcement') return;
         if (user.isAdminOrManager) {
           final section = adminSectionForCategory(category);
           if (section != null) {

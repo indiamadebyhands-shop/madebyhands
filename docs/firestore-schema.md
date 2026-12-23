@@ -157,8 +157,10 @@ inbox), `userId` (buyer inbox) or neither with `type: 'admin'` (admin bell;
 
 Phone (push) notifications are separate from this collection: the app asks
 `/api/send-push` to deliver through Firebase Cloud Messaging, and the API also
-pushes new/rejected orders itself. Announcements go through
-`/api/broadcast-push` to the FCM topic `announcements`.
+pushes new and rejected orders, failed refunds and account warnings itself. Announcements go through
+`/api/broadcast-push` to the FCM topic `announcements`, and the same call adds
+one entry per account here (`type: 'announcement'`, `userId` and `creatorUid`
+both set).
 
 ## Announcements — `broadcasts/{id}`
 

@@ -8,6 +8,7 @@ let sentMulticasts;
 let sentTopics;
 let failingTokens;
 let currentUser;
+let failCommits;
 
 // Minimal Firestore double: top-level docs plus one level of subcollection.
 function snapshotOf(key) {
@@ -39,13 +40,28 @@ function collectionRef(prefix, filters = [], max = Infinity) {
     return docs.slice(0, max);
   };
   return {
-    doc: (id) => docRef(`${prefix}/${id}`),
+    doc: (id = `auto-${nextId += 1}`) => docRef(`${prefix}/${id}`),
+    select: () => collectionRef(prefix, filters, max),
     where: (field, op, value) => collectionRef(prefix, [...filters, [field, op, value]], max),
     limit: (n) => collectionRef(prefix, filters, n),
     async get() { const docs = run(); return { docs, empty: docs.length === 0 }; },
   };
 }
-const firestore = { collection: (name) => collectionRef(name) };
+let nextId = 0;
+const firestore = {
+  collection: (name) => collectionRef(name),
+  batch() {
+    const writes = [];
+    return {
+      set: (ref, data) => writes.push([ref, data]),
+      async commit() {
+        assert.ok(writes.length <= 500);
+        if (failCommits) throw new Error('unavailable');
+        for (const [ref, data] of writes) await ref.set(data);
+      },
+    };
+  },
+};
 const fakeAdmin = {
   firestore: Object.assign(() => firestore, { FieldValue: { serverTimestamp: () => SERVER_TIME } }),
   messaging: () => ({
@@ -86,6 +102,7 @@ function call(handler, body, method = 'POST') {
 }
 
 beforeEach(() => {
+  failCommits = false;
   store = new Map();
   sentMulticasts = [];
   sentTopics = [];
@@ -198,6 +215,35 @@ test('broadcast: admins send to the announcements topic and it is recorded', asy
   const record = [...store.entries()].find(([key]) => key.startsWith('broadcasts/'))[1];
   assert.equal(record.title, 'Festive sale');
   assert.equal(record.sentBy, 'admin-1');
+});
+
+test('broadcast: everyone finds the announcement in the app too', async () => {
+  currentUser = { uid: 'admin-1', email: 'admin@example.com' };
+  for (let i = 0; i < 600; i += 1) store.set(`users/extra-${i}`, { role: 'buyer' });
+  await call(broadcastPush, { title: 'Festive sale', message: 'Up to 20% off' });
+  const users = [...store.keys()].filter((key) => /^users\/[^/]+$/.test(key)).map((key) => key.slice(6));
+  const inbox = [...store.entries()].filter(([key]) => key.startsWith('notifications/')).map(([, data]) => data);
+  assert.deepEqual(inbox.map((item) => item.userId).sort(), users.sort());
+  const { createdAt, ...item } = inbox.find((entry) => entry.userId === 'extra-1');
+  assert.ok(createdAt instanceof Date);
+  assert.deepEqual(item, {
+    userId: 'extra-1',
+    creatorUid: 'extra-1',
+    type: 'announcement',
+    category: 'announcement',
+    title: 'Festive sale',
+    message: 'Up to 20% off',
+    isRead: false,
+  });
+});
+
+test('broadcast: says so when the push went out but the app list failed', async () => {
+  currentUser = { uid: 'admin-1', email: 'admin@example.com' };
+  failCommits = true;
+  const result = await call(broadcastPush, { title: 'Festive sale', message: 'Up to 20% off' });
+  assert.equal(result.status, 500);
+  assert.match(result.body.error, /was sent/);
+  assert.equal(sentTopics.length, 1);
 });
 
 test('broadcast: non-admins are refused and nothing is sent', async () => {

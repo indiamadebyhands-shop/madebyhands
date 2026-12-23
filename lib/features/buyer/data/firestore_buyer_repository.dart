@@ -316,6 +316,14 @@ class FirestoreBuyerRepository implements BuyerRepository {
             final message = data['message'] as String? ?? '';
             final createdAt =
                 (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+            if (data['type'] == 'announcement') {
+              return BuyerProductNotification.announcement(
+                id: doc.id,
+                title: title,
+                message: message,
+                publishedAt: createdAt,
+              );
+            }
             final ticketId =
                 data['targetId'] as String? ?? data['ticketId'] as String?;
             return BuyerProductNotification.support(
