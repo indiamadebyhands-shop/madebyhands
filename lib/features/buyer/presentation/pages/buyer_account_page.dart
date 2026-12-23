@@ -7,6 +7,11 @@ import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
+import 'package:madebyhands/features/safety/presentation/blocked_people_page.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+
+part 'buyer_account_web.dart';
 
 class BuyerAccountPage extends StatelessWidget {
   final UserEntity user;
@@ -21,8 +26,10 @@ class BuyerAccountPage extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) =>
-      BuyerBackground(child: _BuyerAccountBody(page: this));
+  Widget build(BuildContext context) => BuyerBackground(
+    maxWidth: webMaxWidth(context),
+    child: _BuyerAccountBody(page: this),
+  );
 }
 
 /// Holds the page state below [BuyerBackground], so dialogs and sheets opened
@@ -174,8 +181,52 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
   void _message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
+  void _openBlocked() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => BlockedPeoplePage(userId: widget.page.user.uid),
+    ),
+  );
+
+  Widget _nameField() => TextFormField(
+    controller: _name,
+    textCapitalization: TextCapitalization.words,
+    decoration: const InputDecoration(
+      labelText: 'Name',
+      prefixIcon: Icon(Icons.person_outline, size: 20),
+    ),
+    validator: (value) =>
+        value == null || value.trim().length < 2 ? 'Enter your name.' : null,
+  );
+
+  Widget _phoneField() => TextFormField(
+    controller: _phone,
+    keyboardType: TextInputType.phone,
+    decoration: const InputDecoration(
+      labelText: 'Phone number',
+      prefixIcon: Icon(Icons.phone_outlined, size: 20),
+    ),
+    validator: (value) {
+      final digits = value?.replaceAll(RegExp(r'\D'), '') ?? '';
+      return digits.length < 10 ? 'Enter a valid phone number.' : null;
+    },
+  );
+
+  Widget _emailField() => TextFormField(
+    initialValue: widget.page.user.email,
+    enabled: false,
+    style: const TextStyle(color: BuyerColors.muted),
+    decoration: const InputDecoration(
+      labelText: 'Email',
+      prefixIcon: Icon(Icons.email_outlined, size: 20),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) =>
+      isWebPage(context) ? _WebAccountSettings(page: this) : _appLayout();
+
+  Widget _appLayout() => Scaffold(
     appBar: AppBar(
       leading: const BuyerBackButton(),
       title: const Text('Account settings'),
@@ -189,42 +240,11 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
           children: [
             const BuyerHeading('Your details'),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                prefixIcon: Icon(Icons.person_outline, size: 20),
-              ),
-              validator: (value) => value == null || value.trim().length < 2
-                  ? 'Enter your name.'
-                  : null,
-            ),
+            _nameField(),
             const SizedBox(height: 14),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Phone number',
-                prefixIcon: Icon(Icons.phone_outlined, size: 20),
-              ),
-              validator: (value) {
-                final digits = value?.replaceAll(RegExp(r'\D'), '') ?? '';
-                return digits.length < 10
-                    ? 'Enter a valid phone number.'
-                    : null;
-              },
-            ),
+            _phoneField(),
             const SizedBox(height: 14),
-            TextFormField(
-              initialValue: widget.page.user.email,
-              enabled: false,
-              style: const TextStyle(color: BuyerColors.muted),
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Icons.email_outlined, size: 20),
-              ),
-            ),
+            _emailField(),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _save,
@@ -242,6 +262,19 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
             const SizedBox(height: 24),
             const Divider(height: 1),
             const SizedBox(height: 20),
+            Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
+                leading: const Icon(Icons.block),
+                title: const Text('Blocked people'),
+                subtitle: const Text('See who you blocked, or unblock them.'),
+                onTap: _openBlocked,
+              ),
+            ),
+            const SizedBox(height: 12),
             Card(
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(

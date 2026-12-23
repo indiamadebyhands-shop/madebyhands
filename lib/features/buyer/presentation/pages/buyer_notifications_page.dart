@@ -6,6 +6,9 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_notifications.dart';
 
 class BuyerNotificationsPage extends StatefulWidget {
   final List<BuyerProductNotification> notifications;
@@ -47,6 +50,46 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
     final hasUnread = widget.notifications.any(
       (notification) => !_readNotificationIds.contains(notification.id),
     );
+    if (isWebPage(context)) {
+      return WebPage(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WebPageTitle(
+              eyebrow: 'Inbox',
+              title: 'Notifications',
+              subtitle:
+                  'Order updates, new pieces in categories you like, and '
+                  'replies.',
+              action: hasUnread
+                  ? WebButton(
+                      'Mark all read',
+                      style: WebButtonStyle.ghost,
+                      onPressed: _markAllRead,
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 24),
+            if (widget.notifications.isEmpty)
+              const WebNote(
+                'Nothing yet. Updates about orders, new pieces and support '
+                'land here.',
+              ),
+            for (final notification in widget.notifications)
+              WebNotificationCard(
+                title: notification.title,
+                message: notification.message,
+                time: notification.publishedAt,
+                isRead: _readNotificationIds.contains(notification.id),
+                linkLabel: notification.product == null
+                    ? null
+                    : 'View the piece',
+                onTap: () => _openNotification(notification),
+              ),
+          ],
+        ),
+      );
+    }
     return BuyerBackground(
       child: Scaffold(
         appBar: AppBar(

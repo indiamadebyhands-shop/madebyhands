@@ -7,6 +7,27 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.da
 import 'package:madebyhands/features/guide/domain/guide_content.dart';
 import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
 
+/// Asks before signing out.
+Future<bool> confirmSignOut(BuildContext context) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You can sign back in with your Google account.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
 class ProfileTab extends StatelessWidget {
   final UserEntity user;
   final VoidCallback onOrders;
@@ -32,28 +53,7 @@ class ProfileTab extends StatelessWidget {
   });
 
   Future<void> _confirmLogout(BuildContext context) async {
-    final shouldLogout =
-        await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Log out?'),
-            content: const Text(
-              'You can sign back in with your Google account.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Log out'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (shouldLogout) onLogout();
+    if (await confirmSignOut(context)) onLogout();
   }
 
   @override

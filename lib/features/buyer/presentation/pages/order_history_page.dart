@@ -10,6 +10,10 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_stat
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
+import 'package:madebyhands/features/web/web_icons.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+part 'order_history_web.dart';
 
 class OrderHistoryPage extends StatefulWidget {
   final String userId;
@@ -55,8 +59,39 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
     ].join('\n').toLowerCase().contains(number);
   }
 
+  void _search(String text) => setState(() => _query = text);
+
+  void _open(BuyerOrder order) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => OrderDetailPage(
+        order: order,
+        onReorder: widget.onReorder,
+        orderUpdates: widget.repository
+            .watchOrders(widget.userId)
+            .map(
+              (orders) => orders.firstWhere(
+                (candidate) => candidate.id == order.id,
+                orElse: () => order,
+              ),
+            ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (isWebPage(context)) {
+      return StreamBuilder<List<BuyerOrder>>(
+        stream: _orders,
+        builder: (_, snapshot) => _WebOrders(
+          page: this,
+          orders: snapshot.data,
+          error: snapshot.hasError
+              ? friendlyErrorMessage(snapshot.error!)
+              : null,
+        ),
+      );
+    }
     return BuyerBackground(
       child: Scaffold(
         appBar: AppBar(
@@ -133,8 +168,6 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
   }
 
   Widget _buildOrderList(BuildContext context, List<BuyerOrder> orders) {
-    final repository = widget.repository;
-    final userId = widget.userId;
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       itemCount: orders.length,
@@ -146,22 +179,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
             OrderStatus.isRejectedOrCancelled(order.status);
         return Card(
           child: InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => OrderDetailPage(
-                  order: order,
-                  onReorder: widget.onReorder,
-                  orderUpdates: repository
-                      .watchOrders(userId)
-                      .map(
-                        (orders) => orders.firstWhere(
-                          (candidate) => candidate.id == order.id,
-                          orElse: () => order,
-                        ),
-                      ),
-                ),
-              ),
-            ),
+            onTap: () => _open(order),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
               child: Column(

@@ -11,6 +11,9 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.da
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 import 'package:madebyhands/features/orders/presentation/order_photo_gallery.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+part 'order_detail_web.dart';
 
 class OrderDetailPage extends StatelessWidget {
   final BuyerOrder order;
@@ -29,6 +32,19 @@ class OrderDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isWebPage(context)) {
+      return StreamBuilder<BuyerOrder>(
+        stream: orderUpdates,
+        initialData: order,
+        builder: (_, snapshot) => _WebOrder(
+          order: snapshot.data ?? order,
+          updateError: snapshot.hasError
+              ? 'Live updates are temporarily unavailable.'
+              : null,
+          onReorder: onReorder,
+        ),
+      );
+    }
     return BuyerBackground(
       child: Scaffold(
         appBar: AppBar(
@@ -831,9 +847,7 @@ class _TrackingCard extends StatelessWidget {
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
-                        const SnackBar(
-                          content: Text('Tracking number copied'),
-                        ),
+                        const SnackBar(content: Text('Tracking number copied')),
                       );
                   },
                 ),

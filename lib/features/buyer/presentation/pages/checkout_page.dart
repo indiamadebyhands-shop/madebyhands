@@ -16,6 +16,11 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.da
 import 'package:madebyhands/features/buyer/presentation/widgets/product_thumbnail.dart';
 import 'package:madebyhands/features/orders/domain/entities/marketplace_order.dart';
 import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
+import 'package:madebyhands/features/web/web_icons.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_products.dart';
+part 'checkout_web.dart';
 
 class CheckoutPage extends StatelessWidget {
   final UserEntity user;
@@ -36,8 +41,10 @@ class CheckoutPage extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) =>
-      BuyerBackground(child: _CheckoutBody(page: this));
+  Widget build(BuildContext context) => BuyerBackground(
+    maxWidth: webMaxWidth(context),
+    child: _CheckoutBody(page: this),
+  );
 }
 
 /// Holds the page state below [BuyerBackground], so dialogs and sheets opened
@@ -277,6 +284,8 @@ class _CheckoutPageState extends State<_CheckoutBody> {
     }
   }
 
+  void _selectAddress(String id) => setState(() => _selectedAddressId = id);
+
   SavedAddress? _resolveSelectedAddress(List<SavedAddress> addresses) {
     final awaiting = _newAddressAwaitingSelection;
     if (awaiting != null) {
@@ -321,10 +330,12 @@ class _CheckoutPageState extends State<_CheckoutBody> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: const BuyerBackButton(),
-          title: const Text('Confirm order'),
-        ),
+        appBar: isWebPage(context)
+            ? null
+            : AppBar(
+                leading: const BuyerBackButton(),
+                title: const Text('Confirm order'),
+              ),
         body: StreamBuilder<List<SavedAddress>>(
           stream: _addresses,
           builder: (context, snapshot) {
@@ -344,6 +355,13 @@ class _CheckoutPageState extends State<_CheckoutBody> {
             }
             final addresses = snapshot.data!;
             final selected = _resolveSelectedAddress(addresses);
+            if (isWebPage(context)) {
+              return _WebCheckout(
+                page: this,
+                addresses: addresses,
+                selected: selected,
+              );
+            }
             final locked = _busy || _capturedPayment != null;
             return ListView(
               padding: EdgeInsets.fromLTRB(
@@ -396,11 +414,7 @@ class _CheckoutPageState extends State<_CheckoutBody> {
                       child: _AddressOption(
                         address: address,
                         isSelected: selected?.id == address.id,
-                        onTap: locked
-                            ? null
-                            : () => setState(
-                                () => _selectedAddressId = address.id,
-                              ),
+                        onTap: locked ? null : () => _selectAddress(address.id),
                       ),
                     ),
                 const SizedBox(height: 14),

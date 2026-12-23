@@ -31,8 +31,8 @@ setup checklist, and "How to use the app" has picture guides with a "Take me
 there" button.
 
 **It fits every screen.** The same app runs on phones, tablets, laptops and
-large monitors, with a side menu for admins and side-by-side product pages on
-wide screens.
+large monitors. In a laptop browser it turns into a full website, with its own
+shop, product pages and creator studio, and admins get a side menu.
 
 ## Screenshots
 
@@ -57,9 +57,9 @@ All screenshots use sample data.
 
 ### Laptop
 
-Shop, product page, creator dashboard and admin overview.
+Home, product page, creator studio and admin overview.
 
-<img src="docs/screenshots/laptop.png" width="100%" alt="Shop, product page, creator dashboard and admin overview on a laptop">
+<img src="docs/screenshots/laptop.png" width="100%" alt="Home, product page, creator studio and admin overview on a laptop">
 
 ### Built-in help and the creator side
 

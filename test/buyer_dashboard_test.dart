@@ -446,7 +446,7 @@ void main() {
           onSave: () {},
           onCartQuantityChanged: (_) {},
           onOpenCart: () {},
-          onBuyNow: (_) => buyNowPressed = true,
+          onBuyNow: (_, _) => buyNowPressed = true,
           onCustomizationChanged: (_) {},
           buyerRepository: MockBuyerRepository(),
           buyerId: buyer.uid,
@@ -504,7 +504,7 @@ void main() {
             onSave: () {},
             onCartQuantityChanged: (_) {},
             onOpenCart: () {},
-            onBuyNow: (selection) => buyNowSelection = selection,
+            onBuyNow: (selection, _) => buyNowSelection = selection,
             onCustomizationChanged: (selection) => latestSelection = selection,
             buyerRepository: MockBuyerRepository(),
             buyerId: buyer.uid,
@@ -609,7 +609,7 @@ void main() {
           onSave: () {},
           onCartQuantityChanged: (_) {},
           onOpenCart: () {},
-          onBuyNow: (_) {},
+          onBuyNow: (_, _) {},
           onCustomizationChanged: (_) {},
           buyerRepository: repository,
           buyerId: buyer.uid,
@@ -661,7 +661,7 @@ void main() {
           onSave: () {},
           onCartQuantityChanged: (_) {},
           onOpenCart: () {},
-          onBuyNow: (_) {},
+          onBuyNow: (_, _) {},
           onCustomizationChanged: (_) {},
           buyerRepository: MockBuyerRepository(),
           buyerId: buyer.uid,
@@ -859,7 +859,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.updatedName, 'Suhani Mahajan');
 
-    await tester.ensureVisible(find.text('Delete Account'));
+    await tester.scrollUntilVisible(
+      find.text('Delete Account'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Delete Account'));
     await tester.pumpAndSettle();
     await tester.enterText(

@@ -306,6 +306,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     await _deleteQuery(
       firestore.collection('users').doc(uid).collection('addresses'),
     );
+    await _deleteQuery(
+      firestore.collection('users').doc(uid).collection('blocked'),
+    );
     await _deleteQuietly(firestore.collection('cart_snapshots').doc(uid));
     await NotificationMessagingService.instance.unregister();
     await _deleteQuery(

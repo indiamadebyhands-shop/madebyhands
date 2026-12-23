@@ -70,8 +70,14 @@ the number after `+` must increase each time.
   Declare it as collected for "App functionality", optional. Data is
   encrypted in transit; users can delete their account in the app. State
   that payments are handled by Razorpay.
-- **Privacy policy URL** is required; mention the anonymous visit counter,
-  push notifications and the cart summary (section 5 of the buyer policy).
+- **Privacy policy URL**: `https://www.madebyhands.shop/privacy`
+- **Account deletion URL** (Data safety form):
+  `https://www.madebyhands.shop/delete-account`. It promises deletion within 30
+  days of an email request, so someone must watch the contact inbox.
+- **User-generated content**: reviews, products and stores can be reported and
+  people can be blocked; reports arrive in Admin → Reports.
+- **App access**: sign-in is Google only, so give the reviewers a test Google
+  account.
 - **Content rating** questionnaire, **target audience** (18+ is simplest, the
   app takes payments), **ads**: none.
 - Store listing: 512×512 icon, 1024×500 feature graphic, at least two phone

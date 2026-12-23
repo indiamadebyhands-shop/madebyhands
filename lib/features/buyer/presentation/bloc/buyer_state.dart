@@ -7,6 +7,10 @@ class BuyerState extends Equatable {
   /// Admin-managed category names for filters (see `categories` collection).
   final List<String> categories;
   final Set<String> favoriteIds;
+
+  /// People this buyer blocked. [products] and [creators] already leave them
+  /// out; reviews are filtered where they are shown.
+  final Set<String> blockedIds;
   final Map<String, int> cartQuantities;
   final Map<String, ProductCustomizationSelection> cartCustomizations;
   final bool isLoadingProducts;
@@ -21,6 +25,7 @@ class BuyerState extends Equatable {
     this.creators = const [],
     this.categories = const [],
     this.favoriteIds = const {},
+    this.blockedIds = const {},
     this.cartQuantities = const {},
     this.cartCustomizations = const {},
     this.isLoadingProducts = false,
@@ -36,6 +41,7 @@ class BuyerState extends Equatable {
     List<PublicCreator>? creators,
     List<String>? categories,
     Set<String>? favoriteIds,
+    Set<String>? blockedIds,
     Map<String, int>? cartQuantities,
     Map<String, ProductCustomizationSelection>? cartCustomizations,
     bool? isLoadingProducts,
@@ -50,6 +56,7 @@ class BuyerState extends Equatable {
       creators: creators ?? this.creators,
       categories: categories ?? this.categories,
       favoriteIds: favoriteIds ?? this.favoriteIds,
+      blockedIds: blockedIds ?? this.blockedIds,
       cartQuantities: cartQuantities ?? this.cartQuantities,
       cartCustomizations: cartCustomizations ?? this.cartCustomizations,
       isLoadingProducts: isLoadingProducts ?? this.isLoadingProducts,
@@ -68,6 +75,7 @@ class BuyerState extends Equatable {
     creators,
     categories,
     favoriteIds,
+    blockedIds,
     cartQuantities,
     cartCustomizations,
     isLoadingProducts,

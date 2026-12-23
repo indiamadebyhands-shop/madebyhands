@@ -16,6 +16,12 @@ import 'package:madebyhands/features/orders/presentation/order_photo_gallery.dar
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
+import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_studio.dart';
+
+part 'creator_orders_web.dart';
 
 /// Replaced in tests, where the system photo picker can't open.
 @visibleForTesting
@@ -58,11 +64,22 @@ class _CreatorOrdersViewState extends State<CreatorOrdersView> {
     return haystack.contains(needle.startsWith('#') ? needle.substring(1) : needle);
   }
 
+  void _search(String text) => setState(() => _query = text);
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<CreatorOrder>>(
       stream: _orders,
       builder: (context, snapshot) {
+        if (isWebPage(context)) {
+          return _WebOrders(
+            page: this,
+            orders: snapshot.data,
+            error: snapshot.hasError
+                ? friendlyErrorMessage(snapshot.error!)
+                : null,
+          );
+        }
         if (snapshot.hasError) {
           return Center(
             child: Padding(
@@ -330,16 +347,7 @@ class _OrderCard extends StatelessWidget {
         ),
       ),
       child: InkWell(
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          backgroundColor: const Color(0xFFFAF6EE),
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
-          ),
-          builder: (_) => _OrderDetailSheet(order: order, profile: profile),
-        ),
+        onTap: () => openCreatorOrder(context, order, profile),
         borderRadius: BorderRadius.circular(15),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -562,7 +570,19 @@ class _OrderDetailSheet extends StatelessWidget {
   final CreatorOrder order;
   final CreatorProfile profile;
 
-  const _OrderDetailSheet({required this.order, required this.profile});
+  /// The sheet closes once the order has moved on; the website's order page
+  /// stays open and shows the new status.
+  final bool closesAfterChange;
+
+  const _OrderDetailSheet({
+    required this.order,
+    required this.profile,
+    this.closesAfterChange = true,
+  });
+
+  void _close(NavigatorState navigator) {
+    if (closesAfterChange) navigator.pop();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -775,7 +795,7 @@ class _OrderDetailSheet extends StatelessWidget {
           carrierName: order.carrierName,
         ),
       );
-      navigator.pop();
+      _close(navigator);
       return;
     }
     if (nextStatus == 'In-Transit') {
@@ -791,7 +811,7 @@ class _OrderDetailSheet extends StatelessWidget {
               carrierName: order.carrierName,
             ),
           );
-      Navigator.pop(context);
+      _close(Navigator.of(context));
     }
   }
 
@@ -875,7 +895,7 @@ class _OrderDetailSheet extends StatelessWidget {
         carrierName: order.carrierName,
       ),
     );
-    navigator.pop();
+    _close(navigator);
   }
 
   void _showConsignmentDialog(BuildContext context) {
@@ -1040,7 +1060,7 @@ class _OrderDetailSheet extends StatelessWidget {
                           ),
                         );
                     Navigator.pop(dialogContext);
-                    Navigator.pop(context);
+                    _close(Navigator.of(context));
                   }
                 },
                 style: ElevatedButton.styleFrom(

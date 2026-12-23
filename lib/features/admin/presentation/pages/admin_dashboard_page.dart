@@ -23,6 +23,7 @@ import 'package:madebyhands/features/guide/domain/guide_actions.dart';
 import 'package:madebyhands/features/guide/domain/guide_content.dart';
 import 'package:madebyhands/features/guide/presentation/coach_tour.dart';
 import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
+import 'package:madebyhands/features/safety/presentation/admin_reports_view.dart';
 import 'package:madebyhands/features/stories/presentation/admin_stories_view.dart';
 import 'package:madebyhands/features/support/presentation/widgets/support_notification_dialog.dart';
 
@@ -110,7 +111,7 @@ const _sections = <_AdminSection>[
     view: AdminSettingsView(),
   ),
   // Appended after Settings so the indices the notification bell navigates
-  // to (1, 2, 4, 6) stay valid.
+  // to (1, 2, 4, 6, 12) stay valid.
   _AdminSection(
     title: 'Activity Logs',
     menuLabel: 'Activity Logs',
@@ -132,6 +133,13 @@ const _sections = <_AdminSection>[
     icon: Icons.campaign_outlined,
     selectedIcon: Icons.campaign,
     view: AnnouncementsView(),
+  ),
+  _AdminSection(
+    title: 'Reports',
+    menuLabel: 'Reports',
+    icon: Icons.flag_outlined,
+    selectedIcon: Icons.flag,
+    view: AdminReportsView(),
   ),
   _AdminSection(
     title: 'How to use the app',
@@ -167,7 +175,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     ),
     TourStop(
       'Menu',
-      'Everything is in here. Your daily jobs are Verifications, Products, Orders and Support.',
+      'Everything is in here. Your daily jobs are Verifications, Products, Orders, Support and Reports.',
       target: _menuKey,
     ),
     TourStop(
@@ -497,6 +505,7 @@ class _AdminNotificationBellState extends State<_AdminNotificationBell> {
     2 => Icons.inventory_2_outlined,
     4 => Icons.receipt_long_outlined,
     6 => Icons.support_agent_outlined,
+    12 => Icons.flag_outlined,
     _ => Icons.info_outline,
   };
 

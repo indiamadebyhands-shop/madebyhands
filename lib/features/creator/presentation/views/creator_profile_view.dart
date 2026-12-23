@@ -11,15 +11,51 @@ import 'package:madebyhands/features/creator/presentation/pages/privacy_policy_p
 import 'package:madebyhands/features/creator/presentation/pages/terms_and_conditions_page.dart';
 import 'package:madebyhands/features/guide/domain/guide_content.dart';
 import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
+import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_studio.dart';
+
+part 'creator_storefront_web.dart';
+
+/// Asks first, then moves the person to their buyer side.
+Future<void> switchCreatorToBuyer(
+  BuildContext context,
+  UserEntity user,
+  CreatorProfile profile,
+) async {
+  final confirmed = await confirmAccountSwitch(
+    context,
+    targetSide: 'buyer',
+    confirmColor: const Color(0xFF8B261D),
+    isCreatingAccount: !user.hasBuyerRole,
+    displayName: profile.name.isEmpty ? user.name : profile.name,
+    email: user.email,
+  );
+  if (!confirmed || !context.mounted) return;
+  context.read<AuthBloc>().add(
+    AuthSignUpWithRoleRequested(
+      uid: user.uid,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+      role: 'buyer',
+    ),
+  );
+}
 
 class CreatorProfileView extends StatefulWidget {
   final CreatorProfile profile;
   final UserEntity user;
 
+  /// Opens the store as buyers see it. Only the website offers this.
+  final VoidCallback? onViewStorefront;
+
   const CreatorProfileView({
     super.key,
     required this.profile,
     required this.user,
+    this.onViewStorefront,
   });
 
   @override
@@ -30,32 +66,30 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
   void _push(Widget page) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
-  Future<void> _switchToBuyer() async {
-    final confirmed = await confirmAccountSwitch(
-      context,
-      targetSide: 'buyer',
-      confirmColor: const Color(0xFF8B261D),
-      isCreatingAccount: !widget.user.hasBuyerRole,
-      displayName: widget.profile.name.isEmpty
-          ? widget.user.name
-          : widget.profile.name,
-      email: widget.user.email,
-    );
-    if (!confirmed || !mounted) return;
-    context.read<AuthBloc>().add(
-      AuthSignUpWithRoleRequested(
-        uid: widget.user.uid,
-        email: widget.user.email,
-        name: widget.user.name,
-        phone: widget.user.phone,
-        role: 'buyer',
+  Future<void> _switchToBuyer() =>
+      switchCreatorToBuyer(context, widget.user, widget.profile);
+
+  void _editProfile() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: webFormPage),
+      builder: (_) => CreatorOnboardingPage(
+        user: widget.user,
+        existingProfile: widget.profile,
       ),
-    );
-  }
+    ),
+  );
+
+  void _openVerification() =>
+      _push(CreatorVerificationPage(profile: widget.profile));
+
+  void _openPayoutDetails() =>
+      _push(ManageBankAccountPage(profile: widget.profile));
 
   @override
   Widget build(BuildContext context) {
     final profile = widget.profile;
+    if (isWebPage(context)) return _WebStorefront(page: this);
     return ListView(
       padding: const EdgeInsets.all(20.0),
       children: [
@@ -66,22 +100,20 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
           icon: Icons.edit_outlined,
           title: 'Edit creator profile',
           subtitle: 'Update bio, craft category, story, links and banner',
-          onTap: () => _push(
-            CreatorOnboardingPage(user: widget.user, existingProfile: profile),
-          ),
+          onTap: _editProfile,
         ),
         if (!profile.isVerified && !profile.isUnderReview)
           _buildActionItem(
             icon: Icons.verified_user_outlined,
             title: 'Get verified',
             subtitle: 'Submit your documents to start selling',
-            onTap: () => _push(CreatorVerificationPage(profile: profile)),
+            onTap: _openVerification,
           ),
         _buildActionItem(
           icon: Icons.account_balance_outlined,
           title: 'Payout details',
           subtitle: 'Bank account and UPI used for your earnings',
-          onTap: () => _push(ManageBankAccountPage(profile: profile)),
+          onTap: _openPayoutDetails,
         ),
         _buildActionItem(
           icon: Icons.menu_book_outlined,

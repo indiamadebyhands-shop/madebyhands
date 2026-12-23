@@ -22,6 +22,17 @@ import 'package:madebyhands/features/stories/presentation/stories_section.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:madebyhands/features/creator/domain/entities/creator_notification.dart';
+import 'package:madebyhands/features/creator/domain/entities/creator_product.dart';
+import 'package:madebyhands/features/creator/presentation/views/creator_orders_view.dart';
+import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
+import 'package:madebyhands/features/guide/domain/guide_actions.dart';
+import 'package:madebyhands/features/web/web_icons.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_studio.dart';
+
+part 'creator_home_web.dart';
 
 class CreatorHomeView extends StatefulWidget {
   final CreatorProfile profile;
@@ -43,6 +54,9 @@ class _CreatorHomeViewState extends State<CreatorHomeView> {
     return BlocBuilder<CreatorBloc, CreatorState>(
       builder: (context, state) {
         final profile = state.profile ?? widget.profile;
+        if (isWebPage(context)) {
+          return _WebHome(profile: profile, orders: _orders);
+        }
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [

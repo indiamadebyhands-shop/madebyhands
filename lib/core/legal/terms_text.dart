@@ -21,8 +21,8 @@ class TermsSection {
 const _addressToken = '{address}';
 const _phoneToken = '{phone}';
 
-/// Who runs MadeByHands: clause 1.1 of the terms and the opening of both
-/// privacy policies. Show it through [resolveTermsText].
+/// Who runs MadeByHands: clause 1.1 of the terms. Show it through
+/// [resolveTermsText].
 const whoWeAre =
     'MadeByHands ("we", "us", or "our") is a handmade goods marketplace '
     'operated by Payal Majumdar and Reshob Roychoudhury as individuals in '

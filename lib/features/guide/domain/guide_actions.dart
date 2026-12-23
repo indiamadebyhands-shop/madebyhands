@@ -31,7 +31,8 @@ enum GuideDestination {
   adminFinance(GuideAudience.admin, 7),
   adminSettings(GuideAudience.admin, 8),
   adminStories(GuideAudience.admin, 10),
-  adminAnnouncements(GuideAudience.admin, 11);
+  adminAnnouncements(GuideAudience.admin, 11),
+  adminReports(GuideAudience.admin, 12);
 
   final GuideAudience audience;
   final int adminSection;

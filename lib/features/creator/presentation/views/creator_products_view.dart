@@ -11,6 +11,13 @@ import 'package:madebyhands/features/creator/domain/repositories/creator_reposit
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
 import 'package:madebyhands/features/creator/presentation/pages/add_product_page.dart';
 import 'package:madebyhands/init_dependencies.dart';
+import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_studio.dart';
+import 'package:madebyhands/features/web/web_shop_pages.dart';
+
+part 'creator_products_web.dart';
 
 enum ProductSortCriteria { name, price, date }
 
@@ -139,6 +146,13 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
     return sorted;
   }
 
+  void _search(String text) => setState(() => _query = text);
+
+  void _sortBy(ProductSortCriteria criteria, bool ascending) => setState(() {
+    _criteria = criteria;
+    _ascending = ascending;
+  });
+
   void _addProduct() {
     if (!widget.canAddProducts) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -180,6 +194,7 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: webFormPage),
         builder: (_) => AddProductPage(profile: widget.profile),
       ),
     );
@@ -187,6 +202,18 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
 
   @override
   Widget build(BuildContext context) {
+    if (isWebPage(context)) {
+      return StreamBuilder<List<CreatorProduct>>(
+        stream: _products,
+        builder: (_, snapshot) => _WebListings(
+          page: this,
+          products: snapshot.data,
+          error: snapshot.hasError
+              ? friendlyErrorMessage(snapshot.error!)
+              : null,
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
@@ -366,6 +393,7 @@ class _ProductTile extends StatelessWidget {
   void _edit(BuildContext context) => Navigator.push(
     context,
     MaterialPageRoute(
+      settings: const RouteSettings(name: webFormPage),
       builder: (_) => AddProductPage(profile: profile, initialProduct: product),
     ),
   );
@@ -478,6 +506,71 @@ class _ProductTile extends StatelessWidget {
     }
   }
 
+  /// The three-dot menu.
+  Widget _actions(BuildContext context) => PopupMenuButton<String>(
+    icon: const Icon(Icons.more_vert, color: Color(0xFF8B261D)),
+    tooltip: 'Product actions',
+    onSelected: (value) {
+      final bloc = context.read<CreatorBloc>();
+      switch (value) {
+        case 'edit':
+          _edit(context);
+        case 'stock':
+          _editStock(context);
+        case 'publish':
+          bloc.add(
+            CreatorSetProductPublished(
+              productId: product.id,
+              published: true,
+            ),
+          );
+        case 'unpublish':
+          bloc.add(
+            CreatorSetProductPublished(
+              productId: product.id,
+              published: false,
+            ),
+          );
+        case 'share':
+          _shareProduct(context);
+        case 'delete':
+          _confirmDelete(context);
+      }
+    },
+    itemBuilder: (context) => [
+      PopupMenuItem(
+        value: 'edit',
+        child: Text(
+          product.isRejected
+              ? 'Edit & resubmit'
+              : 'Edit (needs re-approval)',
+        ),
+      ),
+      const PopupMenuItem(
+        value: 'stock',
+        child: Text('Update stock'),
+      ),
+      if (product.isApproved &&
+          !product.isActive &&
+          profile.isVerified)
+        const PopupMenuItem(
+          value: 'publish',
+          child: Text('Publish'),
+        ),
+      if (product.isApproved && product.isActive)
+        const PopupMenuItem(
+          value: 'unpublish',
+          child: Text('Unpublish'),
+        ),
+      if (product.isApproved)
+        const PopupMenuItem(value: 'share', child: Text('Share')),
+      const PopupMenuItem(
+        value: 'delete',
+        child: Text('Delete', style: TextStyle(color: Colors.red)),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final (String status, Color statusColor) = product.isRejected
@@ -589,69 +682,7 @@ class _ProductTile extends StatelessWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert, color: Color(0xFF8B261D)),
-                tooltip: 'Product actions',
-                onSelected: (value) {
-                  final bloc = context.read<CreatorBloc>();
-                  switch (value) {
-                    case 'edit':
-                      _edit(context);
-                    case 'stock':
-                      _editStock(context);
-                    case 'publish':
-                      bloc.add(
-                        CreatorSetProductPublished(
-                          productId: product.id,
-                          published: true,
-                        ),
-                      );
-                    case 'unpublish':
-                      bloc.add(
-                        CreatorSetProductPublished(
-                          productId: product.id,
-                          published: false,
-                        ),
-                      );
-                    case 'share':
-                      _shareProduct(context);
-                    case 'delete':
-                      _confirmDelete(context);
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Text(
-                      product.isRejected
-                          ? 'Edit & resubmit'
-                          : 'Edit (needs re-approval)',
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'stock',
-                    child: Text('Update stock'),
-                  ),
-                  if (product.isApproved &&
-                      !product.isActive &&
-                      profile.isVerified)
-                    const PopupMenuItem(
-                      value: 'publish',
-                      child: Text('Publish'),
-                    ),
-                  if (product.isApproved && product.isActive)
-                    const PopupMenuItem(
-                      value: 'unpublish',
-                      child: Text('Unpublish'),
-                    ),
-                  if (product.isApproved)
-                    const PopupMenuItem(value: 'share', child: Text('Share')),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Delete', style: TextStyle(color: Colors.red)),
-                  ),
-                ],
-              ),
+              _actions(context),
             ],
           ),
         ),

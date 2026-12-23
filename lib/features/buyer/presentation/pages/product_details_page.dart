@@ -9,7 +9,19 @@ import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
+import 'package:madebyhands/features/safety/domain/content_report.dart';
+import 'package:madebyhands/features/safety/presentation/safety_actions.dart';
 import 'package:share_plus/share_plus.dart';
+import 'dart:math' as math;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:madebyhands/features/web/web_icons.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_products.dart';
+import 'package:madebyhands/features/web/web_cart_page.dart';
+part 'product_details_web.dart';
 
 /// Laptops, and phones or tablets held sideways, show the photos next to the
 /// details instead of above them.
@@ -30,12 +42,16 @@ class ProductDetailsPage extends StatefulWidget {
   final VoidCallback onOpenCart;
   final VoidCallback? onOpenWishlist;
   final VoidCallback? onOpenSearch;
-  final ValueChanged<ProductCustomizationSelection> onBuyNow;
+  final void Function(ProductCustomizationSelection selection, int quantity)
+  onBuyNow;
   final ProductCustomizationSelection customizationSelection;
   final ValueChanged<ProductCustomizationSelection> onCustomizationChanged;
   final BuyerRepository buyerRepository;
   final String buyerId;
   final String buyerName;
+
+  /// Reviews by these people are hidden.
+  final Set<String> blockedIds;
   final VoidCallback? onCreatorTap;
 
   const ProductDetailsPage({
@@ -57,6 +73,7 @@ class ProductDetailsPage extends StatefulWidget {
     required this.buyerRepository,
     required this.buyerId,
     required this.buyerName,
+    this.blockedIds = const {},
     this.onCreatorTap,
   });
 
@@ -146,6 +163,15 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     }
   }
 
+  ReportTarget get _reportTarget => ReportTarget(
+    kind: ReportKind.product,
+    productId: widget.product.id,
+    reportedUserId: widget.product.creatorUid,
+    title: '${widget.product.name} by ${widget.product.artisan}',
+  );
+
+  void _report() => showReportSheet(context, _reportTarget);
+
   @override
   void didUpdateWidget(covariant ProductDetailsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -159,6 +185,9 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     final product = widget.product;
     final customizationSelection = _customizationSelection;
     final unitPrice = customizationSelection.unitPriceFor(product);
+    if (isWebPage(context)) {
+      return _WebProduct(page: this, selection: customizationSelection);
+    }
 
     final details = <Widget>[
       Row(
@@ -348,7 +377,19 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
         buyerName: widget.buyerName,
         repository: widget.buyerRepository,
         eligibility: _reviewEligibility,
+        blockedIds: widget.blockedIds,
       ),
+      if (product.creatorUid != widget.buyerId) ...[
+        const SizedBox(height: 4),
+        // The builder's context carries the buyer theme into the sheet.
+        Builder(
+          builder: (context) => TextButton.icon(
+            onPressed: () => showReportSheet(context, _reportTarget),
+            icon: const Icon(Icons.flag_outlined, size: 18),
+            label: const Text('Report this product'),
+          ),
+        ),
+      ],
     ];
 
     return BuyerBackground(
@@ -515,7 +556,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   child: FilledButton.icon(
                     onPressed: !product.isAvailable || product.stock <= 0
                         ? null
-                        : () => widget.onBuyNow(customizationSelection),
+                        : () => widget.onBuyNow(customizationSelection, 1),
                     style: FilledButton.styleFrom(padding: _barButtonPadding),
                     icon: const Icon(Icons.bolt, size: 18),
                     label: _ButtonLabel(
@@ -699,6 +740,18 @@ class _CustomizationChoice extends StatelessWidget {
   );
 }
 
+/// Report or block the person who wrote [review].
+Widget _reviewMenu(Product product, ProductReview review) => SafetyMenu(
+  personName: review.buyerName,
+  target: ReportTarget(
+    kind: ReportKind.review,
+    productId: product.id,
+    reportedUserId: review.buyerId,
+    title: 'Review by ${review.buyerName} on ${product.name}',
+    excerpt: review.comment,
+  ),
+);
+
 class _ProductReviewsSection extends StatelessWidget {
   final Product product;
   final Stream<List<ProductReview>> reviewStream;
@@ -706,6 +759,7 @@ class _ProductReviewsSection extends StatelessWidget {
   final String buyerName;
   final BuyerRepository repository;
   final Future<ProductReviewEligibility> eligibility;
+  final Set<String> blockedIds;
 
   const _ProductReviewsSection({
     required this.product,
@@ -714,6 +768,7 @@ class _ProductReviewsSection extends StatelessWidget {
     required this.buyerName,
     required this.repository,
     required this.eligibility,
+    required this.blockedIds,
   });
 
   @override
@@ -722,6 +777,10 @@ class _ProductReviewsSection extends StatelessWidget {
       stream: reviewStream,
       builder: (context, snapshot) {
         final reviews = snapshot.data ?? const <ProductReview>[];
+        final visible = [
+          for (final review in reviews)
+            if (!blockedIds.contains(review.buyerId)) review,
+        ];
         final ownReview = reviews.where((review) => review.buyerId == buyerId);
         final average = reviews.isEmpty
             ? product.rating
@@ -807,8 +866,19 @@ class _ProductReviewsSection extends StatelessWidget {
                 'No reviews yet. Verified buyers can be the first to review.',
                 style: TextStyle(color: BuyerColors.body),
               )
+            else if (visible.isEmpty)
+              const Text(
+                'Reviews by people you blocked are hidden.',
+                style: TextStyle(color: BuyerColors.body),
+              )
             else
-              ...reviews.map((review) => _ReviewCard(review: review)),
+              for (final review in visible)
+                _ReviewCard(
+                  review: review,
+                  menu: review.buyerId == buyerId
+                      ? null
+                      : _reviewMenu(product, review),
+                ),
           ],
         );
       },
@@ -962,7 +1032,10 @@ class _ProductReviewsSection extends StatelessWidget {
 class _ReviewCard extends StatelessWidget {
   final ProductReview review;
 
-  const _ReviewCard({required this.review});
+  /// Report and block menu; null on the buyer's own review.
+  final Widget? menu;
+
+  const _ReviewCard({required this.review, this.menu});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -998,6 +1071,7 @@ class _ReviewCard extends StatelessWidget {
                 color: BuyerColors.star,
               ),
             ),
+            ?menu,
           ],
         ),
         if (review.verifiedPurchase) ...[

@@ -42,6 +42,17 @@ import 'package:madebyhands/features/support/presentation/pages/support_center_p
 import 'package:madebyhands/features/support/presentation/widgets/support_notification_dialog.dart';
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:madebyhands/core/legal/terms_document.dart';
+import 'package:madebyhands/features/guide/domain/guide_content.dart';
+import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
+import 'package:madebyhands/features/web/web_icons.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_cart_page.dart';
+import 'package:madebyhands/features/web/web_public_pages.dart';
+import 'package:madebyhands/features/web/web_shop_pages.dart';
+
+part 'buyer_dashboard_web.dart';
 
 class BuyerDashboardPage extends StatefulWidget {
   final UserEntity user;
@@ -120,10 +131,109 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
     ),
   ];
 
+  /// The pages of the website open inside its shell, below the header.
+  final _webNavigator = GlobalKey<NavigatorState>();
+  final _webPages = WebPageObserver();
+
+  NavigatorState get _navigator =>
+      _webNavigator.currentState ?? Navigator.of(context);
+
+  Route<void> _route({required WidgetBuilder builder, String? name}) =>
+      _webNavigator.currentState == null
+      ? MaterialPageRoute<void>(builder: builder)
+      : WebRoute<void>(name: name, builder: builder);
+
+  late final WebNav _webNav = WebNav(
+    home: () => _navigator.popUntil((route) => route.isFirst),
+    shop: ({category, query}) => _openWeb(
+      'shop',
+      WebShopPage(
+        key: UniqueKey(),
+        userId: _currentUser.uid,
+        category: category,
+        query: query,
+      ),
+      refresh: true,
+    ),
+    creators: () => _openWeb('creators', const WebCreatorsPage()),
+    stories: () => _openWeb('stories', const WebStoriesPage()),
+    about: () => _openWeb('about', const WebAboutPage()),
+    wishlist: () =>
+        _openWeb('wishlist', WebWishlistPage(userId: _currentUser.uid)),
+    cart: () => _openWeb('cart', WebCartPage(onCheckout: _openCheckout)),
+    notifications: _openNotifications,
+    account: () => _openWeb(
+      'account',
+      ValueListenableBuilder(
+        valueListenable: _accountChanges,
+        builder: (_, _, _) => _WebAccount(page: this),
+      ),
+    ),
+    orders: _openOrders,
+    addresses: _openAddresses,
+    support: _openSupport,
+    terms: () => _openWeb('terms', const WebLegalPage(LegalDocument.terms)),
+    privacy: () =>
+        _openWeb('privacy', const WebLegalPage(LegalDocument.privacy)),
+    guide: () => _openWeb(
+      'guide',
+      const UserGuidePage(activeAudience: GuideAudience.buyer),
+    ),
+    product: _openProduct,
+    creator: _openCreator,
+  );
+
+  /// Rebuilds the website's account page, which lives in a route of its own.
+  final _accountChanges = ValueNotifier(0);
+
+  /// Opens a website page, unless it is already the one on top. With
+  /// [refresh] the page on top is swapped for the new one.
+  void _openWeb(String name, Widget page, {bool refresh = false}) {
+    final route = _route(name: name, builder: (_) => page);
+    if (_webPages.current.value != name) {
+      _pushOnce(route);
+    } else if (refresh) {
+      _navigator.pushReplacement(route);
+    }
+  }
+
+  /// A payment must survive the window being made narrower.
+  bool _isWeb(BuildContext context) =>
+      useWebDesign(context) || _webPages.current.value == webCheckoutPage;
+
+  void _onWebPageChanged() {
+    if (mounted && !useWebDesign(context)) setState(() {});
+  }
+
+  /// Opens a page the website header links to, unless it is on top already.
+  void _openNamed(String name, WidgetBuilder builder) {
+    final isOnTop =
+        _webNavigator.currentState != null && _webPages.current.value == name;
+    if (!isOnTop) _navigator.push(_route(name: name, builder: builder));
+  }
+
+  void _openAccountSettings() => _navigator.push(
+    _route(
+      builder: (_) => BuyerAccountPage(
+        user: _currentUser,
+        repository: serviceLocator(),
+        onProfileUpdated: (user) {
+          if (!mounted) return;
+          setState(() => _currentUser = user);
+          _accountChanges.value++;
+        },
+      ),
+    ),
+  );
+
+  Future<void> _signOut() async {
+    if (await confirmSignOut(context)) widget.onLogout();
+  }
+
   void _pushOnce(Route<void> route) {
     if (_navigationTransitionInProgress || !mounted) return;
     _navigationTransitionInProgress = true;
-    Navigator.of(context).push(route);
+    _navigator.push(route);
     Future<void>.delayed(const Duration(milliseconds: 450), () {
       _navigationTransitionInProgress = false;
     });
@@ -143,9 +253,11 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
       ..add(BuyerWatchCreators())
       ..add(BuyerWatchCategories())
       ..add(BuyerWatchFavorites(_currentUser.uid))
+      ..add(BuyerWatchBlocked(_currentUser.uid))
       ..add(BuyerLoadCart(_currentUser.uid));
     _restoreReadNotifications();
     _checkCreatorProfileCompletion();
+    _webPages.current.addListener(_onWebPageChanged);
     buyerTapRequests.addListener(_handleNotificationTap);
     guideRequests.addListener(_handleGuideRequest);
     // A push that opened the app may already be waiting.
@@ -195,6 +307,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
     result.fold((_) {}, (profile) {
       final isCompleted = profile != null;
       setState(() => _hasCompletedCreatorProfile = isCompleted);
+      _accountChanges.value++;
       CreatorProfileCompletionStore.save(
         _currentUser.uid,
         isCompleted: isCompleted,
@@ -233,6 +346,8 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   void dispose() {
     buyerTapRequests.removeListener(_handleNotificationTap);
     guideRequests.removeListener(_handleGuideRequest);
+    _webPages.current.dispose();
+    _accountChanges.dispose();
     _shopCategory.dispose();
     _shopSearch.dispose();
     _navigationCubit.close();
@@ -244,7 +359,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   void _openProduct(Product initialProduct) {
     final buyerBloc = context.read<BuyerBloc>();
     _pushOnce(
-      MaterialPageRoute(
+      _route(
         builder: (_) => BlocProvider.value(
           value: buyerBloc,
           child: BlocBuilder<BuyerBloc, BuyerState>(
@@ -256,7 +371,8 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                 previous.pendingCartProductIds !=
                     current.pendingCartProductIds ||
                 previous.cartCustomizations != current.cartCustomizations ||
-                previous.creators != current.creators,
+                previous.creators != current.creators ||
+                previous.blockedIds != current.blockedIds,
             builder: (context, state) {
               // Show live stock and price when the listing changes.
               final product =
@@ -307,14 +423,15 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                 onOpenCart: _openProductCart,
                 onOpenWishlist: _openProductWishlist,
                 onOpenSearch: _openSearch,
-                onBuyNow: (selection) => _openBuyNow(
+                onBuyNow: (selection, quantity) => _openBuyNow(
                   product,
-                  state.cartQuantities[product.id] ?? 0,
+                  state.cartQuantities[product.id] ?? quantity,
                   selection,
                 ),
                 buyerRepository: buyerBloc.repository,
                 buyerId: _currentUser.uid,
                 buyerName: _currentUser.name,
+                blockedIds: state.blockedIds,
                 onCreatorTap: productCreator == null
                     ? null
                     : () => _openCreator(productCreator),
@@ -389,7 +506,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   void _openCreator(PublicCreator creator) {
     final buyerBloc = context.read<BuyerBloc>();
     _pushOnce(
-      MaterialPageRoute(
+      _route(
         builder: (_) => BlocProvider.value(
           value: buyerBloc,
           child: PublicCreatorStorefrontPage(
@@ -457,7 +574,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
     buyerTapRequests.value = null;
     switch (target) {
       case BuyerTapTarget.cart:
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        _navigator.popUntil((route) => route.isFirst);
         _selectTab(buyerCartTabIndex);
       case BuyerTapTarget.notifications:
         _openNotifications();
@@ -489,34 +606,32 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
     }
   }
 
-  void _openOrders() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => OrderHistoryPage(
-        userId: _currentUser.uid,
-        repository: context.read<BuyerBloc>().repository,
-        onReorder: _reorder,
-      ),
+  void _openOrders() => _openNamed(
+    'orders',
+    (_) => OrderHistoryPage(
+      userId: _currentUser.uid,
+      repository: context.read<BuyerBloc>().repository,
+      onReorder: _reorder,
     ),
   );
 
-  void _openAddresses() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => SavedAddressesPage(
-        userId: _currentUser.uid,
-        repository: context.read<BuyerBloc>().repository,
-      ),
+  void _openAddresses() => _openNamed(
+    'addresses',
+    (_) => SavedAddressesPage(
+      userId: _currentUser.uid,
+      repository: context.read<BuyerBloc>().repository,
     ),
   );
 
-  void _openSupport() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => BuyerBackground(
-        child: SupportCenterPage(
-          user: _currentUser,
-          repository: serviceLocator(),
-          backButton: const BuyerBackButton(),
-          pageWrapper: (page) => BuyerBackground(child: page),
-        ),
+  void _openSupport() => _openNamed(
+    'support',
+    (context) => BuyerBackground(
+      maxWidth: webMaxWidth(context),
+      child: SupportCenterPage(
+        user: _currentUser,
+        repository: serviceLocator(),
+        backButton: const BuyerBackButton(),
+        pageWrapper: (page) => BuyerBackground(child: page),
       ),
     ),
   );
@@ -526,6 +641,21 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   }
 
   void _selectTab(int index) {
+    if (_webNavigator.currentState != null) {
+      switch (index) {
+        case 0:
+          _webNav.home();
+        case 1:
+          _webNav.shop();
+        case 2:
+          _webNav.wishlist();
+        case buyerCartTabIndex:
+          _webNav.cart();
+        default:
+          _webNav.account();
+      }
+      return;
+    }
     final current = _navigationCubit.state;
     if (current == index) return;
 
@@ -547,9 +677,10 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   }
 
   void _openSearch() {
+    if (_webNavigator.currentState != null) return _webNav.shop();
     final buyerBloc = context.read<BuyerBloc>();
     _pushOnce(
-      MaterialPageRoute(
+      _route(
         builder: (_) => BlocProvider.value(
           value: buyerBloc,
           child: BuyerBackground(
@@ -573,9 +704,10 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   }
 
   void _openProductWishlist() {
+    if (_webNavigator.currentState != null) return _webNav.wishlist();
     final buyerBloc = context.read<BuyerBloc>();
     _pushOnce(
-      MaterialPageRoute(
+      _route(
         builder: (_) => BlocProvider.value(
           value: buyerBloc,
           child: BuyerBackground(
@@ -601,9 +733,10 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   }
 
   void _openProductCart() {
+    if (_webNavigator.currentState != null) return _webNav.cart();
     final buyerBloc = context.read<BuyerBloc>();
     _pushOnce(
-      MaterialPageRoute(
+      _route(
         builder: (_) => BlocProvider.value(
           value: buyerBloc,
           child: BuyerBackground(
@@ -641,7 +774,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   void _openShopCategory(String category) {
     final buyerBloc = context.read<BuyerBloc>();
     _pushOnce(
-      MaterialPageRoute(
+      _route(
         builder: (_) => BlocProvider.value(
           value: buyerBloc,
           child: CategoryDetailsPage(
@@ -656,50 +789,40 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   }
 
   void _openNotifications() {
-    final buyerRepository = context.read<BuyerBloc>().repository;
-    _pushOnce(
-      MaterialPageRoute(
-        builder: (_) => BuyerNotificationsPage(
-          notifications: _notifications,
-          readNotificationIds: _readNotificationIds,
-          onNotificationTap: (notification) {
-            setState(() => _readNotificationIds.add(notification.id));
-            _persistReadNotifications();
-            if (notification.type == BuyerNotificationType.support) {
-              showDialog<void>(
-                context: context,
-                builder: (_) => SupportNotificationDialog(
-                  title: notification.title,
-                  message: notification.message,
-                  createdAt: notification.publishedAt,
-                  ticketId: notification.ticketId,
-                  userId: _currentUser.uid,
-                  userRole: 'buyer',
-                ),
-              );
-            } else if (notification.product != null) {
-              _openProduct(notification.product!);
-            } else {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => OrderHistoryPage(
-                    userId: _currentUser.uid,
-                    repository: buyerRepository,
-                    onReorder: _reorder,
-                  ),
-                ),
-              );
-            }
-          },
-          onMarkAllRead: () {
-            setState(() {
-              _readNotificationIds.addAll(
-                _notifications.map((notification) => notification.id),
-              );
-            });
-            _persistReadNotifications();
-          },
-        ),
+    _openNamed(
+      'notifications',
+      (_) => BuyerNotificationsPage(
+        notifications: _notifications,
+        readNotificationIds: _readNotificationIds,
+        onNotificationTap: (notification) {
+          setState(() => _readNotificationIds.add(notification.id));
+          _persistReadNotifications();
+          if (notification.type == BuyerNotificationType.support) {
+            showDialog<void>(
+              context: context,
+              builder: (_) => SupportNotificationDialog(
+                title: notification.title,
+                message: notification.message,
+                createdAt: notification.publishedAt,
+                ticketId: notification.ticketId,
+                userId: _currentUser.uid,
+                userRole: 'buyer',
+              ),
+            );
+          } else if (notification.product != null) {
+            _openProduct(notification.product!);
+          } else {
+            _openOrders();
+          }
+        },
+        onMarkAllRead: () {
+          setState(() {
+            _readNotificationIds.addAll(
+              _notifications.map((notification) => notification.id),
+            );
+          });
+          _persistReadNotifications();
+        },
       ),
     );
   }
@@ -711,7 +834,8 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
         .where((product) => state.cartQuantities.containsKey(product.id))
         .toList();
     _pushOnce(
-      MaterialPageRoute(
+      _route(
+        name: webCheckoutPage,
         builder: (_) => CheckoutPage(
           user: _currentUser,
           products: products,
@@ -732,13 +856,13 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
 
   void _openBuyNow(
     Product product,
-    int cartQuantity,
+    int quantity,
     ProductCustomizationSelection customization,
   ) {
     final buyerBloc = context.read<BuyerBloc>();
-    final quantity = cartQuantity > 0 ? cartQuantity : 1;
     _pushOnce(
-      MaterialPageRoute(
+      _route(
+        name: webCheckoutPage,
         builder: (_) => CheckoutPage(
           user: _currentUser,
           products: [product],
@@ -843,6 +967,8 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                   );
                 }
 
+                if (_isWeb(context)) return _buildWebsite();
+
                 final pages = [
                   Theme(
                     data: appTheme,
@@ -858,12 +984,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                       onSearchSubmitted: _openShopSearch,
                       onCategoryTap: _openShopCategory,
                       onProfileTap: () => _selectTab(4),
-                      unreadNotificationCount: _notifications
-                          .where(
-                            (notification) =>
-                                !_readNotificationIds.contains(notification.id),
-                          )
-                          .length,
+                      unreadNotificationCount: _unreadNotifications,
                       onNotificationsTap: _openNotifications,
                     ),
                   ),
@@ -899,17 +1020,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                       onCreatorMode: _switchToCreator,
                       hasCompletedCreatorProfile: _hasCompletedCreatorProfile,
                       onBack: _returnToPreviousTab,
-                      onAccount: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => BuyerAccountPage(
-                            user: _currentUser,
-                            repository: serviceLocator(),
-                            onProfileUpdated: (user) {
-                              if (mounted) setState(() => _currentUser = user);
-                            },
-                          ),
-                        ),
-                      ),
+                      onAccount: _openAccountSettings,
                       onOrders: _openOrders,
                       onAddresses: _openAddresses,
                       onSupport: _openSupport,
@@ -1044,6 +1155,64 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
       ),
     );
   }
+
+  Widget _buildWebsite() => TourHost(
+    id: 'buyer_tour',
+    stops: _tour,
+    onBeforeStart: _webNav.home,
+    child: WebShell(
+      nav: _webNav,
+      navigatorKey: _webNavigator,
+      observer: _webPages,
+      home: (_) =>
+          WebHomePage(userId: _currentUser.uid, userName: _currentUser.name),
+      header: BlocBuilder<BuyerBloc, BuyerState>(
+        buildWhen: (previous, current) =>
+            previous.favoriteIds != current.favoriteIds ||
+            previous.cartQuantities != current.cartQuantities,
+        builder: (_, state) => WebHeader(
+          nav: _webNav,
+          page: _webPages.current,
+          userName: _currentUser.name,
+          userEmail: _currentUser.email,
+          unread: _unreadNotifications,
+          wishlistCount: state.favoriteIds.length,
+          cartCount: state.cartQuantities.values.fold(
+            0,
+            (total, quantity) => total + quantity,
+          ),
+          keys: {
+            'search': _searchKey,
+            'Shop': _shopTabKey,
+            'Notifications': _bellKey,
+            'Wishlist': _wishlistTabKey,
+            'Cart': _cartTabKey,
+            'menu': _accountTabKey,
+          },
+          menu: [
+            (label: 'My account', onTap: _webNav.account),
+            (label: 'My orders', onTap: _webNav.orders),
+            (label: 'Wishlist', onTap: _webNav.wishlist),
+            (label: 'Addresses', onTap: _webNav.addresses),
+            (label: 'Notifications', onTap: _webNav.notifications),
+            (label: 'Help & support', onTap: _webNav.support),
+            (label: 'How to use the app', onTap: _webNav.guide),
+            (
+              label: _hasCompletedCreatorProfile
+                  ? 'Switch to creator account'
+                  : 'Make a creator account',
+              onTap: _switchToCreator,
+            ),
+          ],
+          onSignOut: _signOut,
+        ),
+      ),
+    ),
+  );
+
+  int get _unreadNotifications => _notifications
+      .where((notification) => !_readNotificationIds.contains(notification.id))
+      .length;
 
   /// 0 = loading, 1 = error, 2 = content.
   static int _shellMode(BuyerState state) {

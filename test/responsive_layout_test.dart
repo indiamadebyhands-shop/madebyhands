@@ -49,10 +49,15 @@ import 'package:madebyhands/features/creator/presentation/pages/creator_verifica
 import 'package:madebyhands/features/creator/presentation/pages/manage_bank_account_page.dart';
 import 'package:madebyhands/features/guide/domain/guide_content.dart';
 import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
+import 'package:madebyhands/features/safety/data/firestore_safety_repository.dart';
+import 'package:madebyhands/features/safety/domain/safety_repository.dart';
+import 'package:madebyhands/features/safety/presentation/blocked_people_page.dart';
 import 'package:madebyhands/features/stories/domain/story_repository.dart';
 import 'package:madebyhands/features/support/data/firestore_support_repository.dart';
 import 'package:madebyhands/features/support/domain/repositories/support_repository.dart';
 import 'package:madebyhands/features/support/presentation/pages/support_center_page.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -219,6 +224,32 @@ final _data = <String, Map<String, Map<String, dynamic>>>{
       ),
     },
   },
+  'users/b1/blocked': {
+    'c9': {'name': 'A studio with quite a long name'},
+  },
+  'reports': {
+    'r1': {
+      'kind': 'review',
+      'productId': 'p1',
+      'reportedUserId': 'b2',
+      'title': 'Review by Person b2 on Blue pottery vase',
+      'excerpt': 'A very rude review that goes on for a while.',
+      'reason': 'Offensive, abusive or hateful',
+      'details': 'Please remove it.',
+      'reporterName': 'Suhani',
+      'status': 'open',
+      'createdAt': _now,
+    },
+    'r2': {
+      'kind': 'creator',
+      'reportedUserId': 'c2',
+      'title': 'Ravi Kumar Studio',
+      'reason': 'Spam or misleading',
+      'reporterName': 'Suhani',
+      'status': 'resolved',
+      'createdAt': _now,
+    },
+  },
   'support_tickets': {
     't1': {
       'userId': 'b1',
@@ -364,6 +395,12 @@ void main() {
       ..registerSingleton<StoryRepository>(FakeStoryRepository())
       ..registerSingleton<SupportRepository>(
         FirestoreSupportRepository(firestore: firestore),
+      )
+      ..registerSingleton<SafetyRepository>(
+        FirestoreSafetyRepository(
+          firestore: firestore,
+          currentUser: () => null,
+        ),
       )
       ..registerSingleton<AuthRepository>(_FakeAuthRepository())
       ..registerSingleton<CreatorRepository>(
@@ -560,6 +597,11 @@ void main() {
           () => const UserGuidePage(activeAudience: GuideAudience.buyer),
           (tester) => tester.tap(find.text('Track my order')),
         ),
+        'buyer_blocked': (
+          buyer,
+          () => const BlockedPeoplePage(userId: 'b1'),
+          null,
+        ),
         'support': (
           buyer,
           () => SupportCenterPage(user: buyer, repository: serviceLocator()),
@@ -615,7 +657,7 @@ void main() {
           () => ManageBankAccountPage(profile: _profile),
           null,
         ),
-        for (var section = 0; section < 13; section++)
+        for (var section = 0; section < 14; section++)
           'admin_$section': (
             admin,
             () => const AdminDashboardPage(),
@@ -648,6 +690,194 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
         adminCubit.changePage(0);
+      }
+    });
+  }
+
+  /// Opens a page through the website's own links.
+  Future<void> Function(WidgetTester) web(void Function(WebNav nav) open) =>
+      (tester) async =>
+          open(tester.widget<WebShell>(find.byType(WebShell)).nav);
+
+  Future<void> Function(WidgetTester) click(
+    void Function(WebNav nav) open,
+    Finder Function() target,
+  ) => (tester) async {
+    await web(open)(tester);
+    await _settle(tester);
+    await tester.ensureVisible(target().first);
+    await tester.pump();
+    await tester.tap(target().first);
+  };
+
+  Widget shop() => BuyerDashboardPage(user: buyer, onLogout: () {});
+  Widget studio() => CreatorFlowWrapper(user: creator);
+
+  Future<void> fillCart(WidgetTester tester) async {
+    final bloc = tester.element(find.byType(WebShell)).read<BuyerBloc>();
+    for (final product in bloc.state.products.take(2)) {
+      bloc
+        ..add(BuyerUpdateCartQuantity(product, 1))
+        ..add(BuyerToggleFavorite(userId: 'b1', product: product));
+    }
+    await _settle(tester);
+  }
+
+  final website =
+      <
+        String,
+        (UserEntity, Widget Function(), Future<void> Function(WidgetTester)?)
+      >{
+        'landing': (buyer, () => const WelcomeScreen(), null),
+        'landing_about': (
+          buyer,
+          () => const WelcomeScreen(),
+          web((nav) => nav.about()),
+        ),
+        'landing_privacy': (
+          buyer,
+          () => const WelcomeScreen(),
+          web((nav) => nav.privacy()),
+        ),
+        for (final (name, open) in <(String, void Function(WebNav))>[
+          ('home', (nav) {}),
+          ('shop', (nav) => nav.shop()),
+          ('shop_search', (nav) => nav.shop(query: 'nothing at all')),
+          ('creators', (nav) => nav.creators()),
+          ('stories', (nav) => nav.stories()),
+          ('about', (nav) => nav.about()),
+          ('wishlist_empty', (nav) => nav.wishlist()),
+          ('cart_empty', (nav) => nav.cart()),
+          ('notifications', (nav) => nav.notifications()),
+          ('account', (nav) => nav.account()),
+          ('orders', (nav) => nav.orders()),
+          ('addresses', (nav) => nav.addresses()),
+          ('support', (nav) => nav.support()),
+          ('terms', (nav) => nav.terms()),
+          ('guide', (nav) => nav.guide()),
+          ('product', (nav) => nav.product(_catalogue.first)),
+        ])
+          name: (buyer, shop, web(open)),
+        'store': (
+          buyer,
+          shop,
+          click((nav) => nav.creators(), () => find.text('Asha Weaves')),
+        ),
+        'settings': (
+          buyer,
+          shop,
+          click((nav) => nav.account(), () => find.text('Account settings')),
+        ),
+        'order': (
+          buyer,
+          shop,
+          click((nav) => nav.orders(), () => find.textContaining('Order #')),
+        ),
+        'cart': (
+          buyer,
+          shop,
+          (tester) async {
+            await fillCart(tester);
+            await web((nav) => nav.cart())(tester);
+          },
+        ),
+        'wishlist': (
+          buyer,
+          shop,
+          (tester) async {
+            await fillCart(tester);
+            await web((nav) => nav.wishlist())(tester);
+          },
+        ),
+        'checkout': (
+          buyer,
+          shop,
+          (tester) async {
+            await fillCart(tester);
+            await click((nav) => nav.cart(), () => find.text('Checkout'))(
+              tester,
+            );
+          },
+        ),
+        for (final label in [
+          'Dashboard',
+          'Listings',
+          'Orders',
+          'Earnings',
+          'Notifications',
+          'Storefront',
+        ])
+          'studio_$label': (
+            creator,
+            studio,
+            (tester) => tester.tap(find.text(label).first),
+          ),
+        for (final (name, order) in [
+          ('new', 'order-aaaa1111'),
+          ('active', 'order-bbbb2222'),
+          ('delivered', 'order-cccc3333'),
+        ])
+          'studio_order_$name': (
+            creator,
+            studio,
+            click(
+              (nav) => nav.orders(),
+              () => find.textContaining(
+                '#${order.substring(order.length - 6).toUpperCase()}',
+              ),
+            ),
+          ),
+        'studio_store': (
+          creator,
+          studio,
+          (tester) => tester.tap(find.text('View storefront')),
+        ),
+        'studio_piece': (
+          creator,
+          studio,
+          (tester) async {
+            await tester.tap(find.text('Listings').first);
+            await _settle(tester);
+            await tester.tap(find.text('Add a piece'));
+          },
+        ),
+        'studio_support': (creator, studio, web((nav) => nav.support())),
+      };
+
+  for (final MapEntry(key: name, value: (user, build, open))
+      in website.entries) {
+    testWidgets('the website page $name fits every laptop size', (
+      tester,
+    ) async {
+      debugWebDesign = true;
+      addTearDown(() => debugWebDesign = null);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final size in [
+        const Size(1000, 700),
+        const Size(1280, 800),
+        const Size(1440, 900),
+        const Size(1920, 1080),
+        // Pictures show the whole page.
+        if (_shots != null) const Size(1440, 2600),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(app(build(), user));
+        await _settle(tester);
+        expect(find.byType(WebShell), findsOneWidget);
+        if (open != null) {
+          await open(tester);
+          await _settle(tester);
+        }
+        expect(tester.takeException(), isNull, reason: '$name on $size');
+        if (size.height == 2600) {
+          await expectLater(
+            find.byType(MaterialApp),
+            matchesGoldenFile('$_shots/web_$name.png'),
+          );
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
       }
     });
   }

@@ -25,6 +25,8 @@ import 'package:madebyhands/features/creator/data/datasources/creator_remote_dat
 import 'package:madebyhands/features/creator/data/repositories/creator_repository_impl.dart';
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
+import 'package:madebyhands/features/safety/data/firestore_safety_repository.dart';
+import 'package:madebyhands/features/safety/domain/safety_repository.dart';
 import 'package:madebyhands/features/stories/data/firestore_story_repository.dart';
 import 'package:madebyhands/features/stories/domain/story_repository.dart';
 import 'package:madebyhands/features/support/data/firestore_support_repository.dart';
@@ -73,6 +75,16 @@ void _initSharedData() {
     () => FirestoreStoryRepository(
       firestore: serviceLocator(),
       storage: serviceLocator(),
+    ),
+  );
+  // Reports and blocks belong to whoever is signed in at that moment.
+  serviceLocator.registerLazySingleton<SafetyRepository>(
+    () => FirestoreSafetyRepository(
+      firestore: serviceLocator(),
+      currentUser: () {
+        final state = serviceLocator<AuthBloc>().state;
+        return state is AuthSuccess ? state.user : null;
+      },
     ),
   );
   serviceLocator.registerLazySingleton<SupportRepository>(
@@ -134,6 +146,7 @@ void _initBuyer() {
   serviceLocator.registerLazySingleton(
     () => BuyerBloc(
       repository: serviceLocator(),
+      safety: serviceLocator(),
       cartSync: CartSnapshotSync(
         FirestoreCartSnapshotStore(serviceLocator()),
       ),

@@ -106,3 +106,16 @@ Use one dated section per workday so the three role-based branches can be merged
 
 - `firebase deploy --only firestore:rules` (account deactivation needs it)
 - Vercel env: `CRON_SECRET` (cart reminders need it)
+
+## 23 December 2026 — Filters, search and Google Play requirements
+
+- Shop and category pages: sort and filter by price, availability and customisation.
+- Search in Verifications, Categories, Support, Payouts & Finance, Stories & Facts, creator Earnings and the wishlist.
+- Report a review, product or creator, block people, and a Reports section for admins.
+- Public pages `/privacy` and `/delete-account`; "Who we are" added to the terms.
+- Privacy Policy 1.0 (client's document, effective 23 December 2026) for buyers and creators, and on `/privacy`.
+- Website design for buyers and creators in laptop browsers (`lib/features/web/`), taken from madebyhands-web.vercel.app. Phones and the Android/iOS apps are unchanged.
+
+### Deploy checklist
+
+- `firebase deploy --only firestore:rules` (reports and blocking need it)

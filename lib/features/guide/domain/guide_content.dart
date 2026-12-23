@@ -103,6 +103,7 @@ const _buyerGuide = <GuideSection>[
     ]),
     GuideTopic('Save or share a product', [
       'Tap the heart to save a product to your Wishlist. Tap it again to remove it.',
+      'You can search inside your Wishlist.',
       'Tap the share icon to send the product link to anyone.',
     ]),
   ]),
@@ -207,6 +208,12 @@ const _buyerGuide = <GuideSection>[
     ]),
     GuideTopic('Read our terms and privacy policy', [
       'Open Account, then "About MadeByHands".',
+    ]),
+    GuideTopic('Report or block someone', [
+      'To report a product, open it and tap "Report this product" at the bottom.',
+      'To report a review or a creator\'s store, tap its three dots.',
+      'Use the same three dots to block the person. You stop seeing their products, store and reviews, and they are not told.',
+      'To undo a block, open Account, then "Account settings", then "Blocked people".',
     ]),
     GuideTopic('Take a break or leave', [
       'Open Account, then "Account settings".',
@@ -352,6 +359,7 @@ const _creatorGuide = <GuideSection>[
       'Awaiting delivery: orders that are paid but not delivered yet.',
       'Ready for payout: delivered, and waiting for us to pay you.',
       'Paid to you: money already sent.',
+      'Search the list below by order number or product.',
     ]),
     GuideTopic('When and how you are paid', [
       'The buyer\'s payment is held until the order is delivered.',
@@ -402,11 +410,11 @@ const _adminGuide = <GuideSection>[
   GuideSection('The basics', Icons.dashboard_outlined, [
     GuideTopic('Find your way around', [
       'Open any section from the menu. On a phone, tap the menu icon at the top left. On a laptop the menu is always open.',
-      'Tap the bell for new verifications, products, orders and support messages. Tapping one opens the right section.',
+      'Tap the bell for new verifications, products, orders, support messages and reports. Tapping one opens the right section.',
       'Log out with the icon at the top right.',
     ]),
     GuideTopic('Manager or super admin', [
-      'Managers handle verifications, products, categories, orders, users, support, stories and announcements.',
+      'Managers handle verifications, products, categories, orders, users, support, reports, stories and announcements.',
       'Only super admins can open Payouts & Finance and Activity Logs, change fees, and give or remove admin access.',
       'Your role is shown at the top of the menu.',
     ]),
@@ -491,6 +499,11 @@ const _adminGuide = <GuideSection>[
       'Open Support, search by name or order number if you need to, and tap a ticket to reply in the chat.',
       'When the problem is solved, tap the tick at the top to mark it as resolved.',
     ]),
+    GuideTopic('Deal with a report', [
+      'Open Reports to see reviews, products and creators people reported.',
+      '"Remove review" deletes a bad review. "Open Products" and "Open Users" take you to where you can reject a product or warn someone.',
+      'When you are done, tap "Mark as resolved".',
+    ], note: 'Check reports every day. Google Play expects them to be acted on.'),
     GuideTopic('Give someone admin access (super admin)', [
       'Ask the person to sign in to the app once.',
       'Open Settings, then "Admins & managers", then "Grant access".',
@@ -500,7 +513,7 @@ const _adminGuide = <GuideSection>[
   ]),
   GuideSection('Content and records', Icons.campaign_outlined, [
     GuideTopic('Publish a story or fact', [
-      'Open Stories & Facts, tap "New entry" and add a picture, title and text.',
+      'Open Stories & Facts, tap "New entry" and add a picture, title and text. Use the search box to find an older one.',
       'Keep "Visible to everyone" on to show it on every home screen.',
       'If you leave before finishing a new entry, it is kept as a draft. Tap it to carry on.',
     ]),

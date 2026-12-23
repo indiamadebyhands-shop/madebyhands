@@ -7,6 +7,10 @@ import 'package:madebyhands/features/creator/domain/entities/creator_notificatio
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
 import 'package:madebyhands/features/support/presentation/widgets/support_notification_dialog.dart';
 import 'package:madebyhands/init_dependencies.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_studio.dart';
+import 'package:madebyhands/features/web/web_notifications.dart';
 
 class CreatorNotificationsPage extends StatefulWidget {
   final String creatorUid;
@@ -117,6 +121,8 @@ class _CreatorNotificationsPageState extends State<CreatorNotificationsPage> {
         final allSelected =
             notifications.isNotEmpty && _selectedIds.length == notifications.length;
 
+        if (isWebPage(context)) return _webBody(snapshot, notifications);
+
         return Scaffold(
           appBar: AppBar(
             leading: _isSelectionMode
@@ -160,6 +166,62 @@ class _CreatorNotificationsPageState extends State<CreatorNotificationsPage> {
       },
     );
   }
+
+  /// The Notifications tab of the studio on the website.
+  Widget _webBody(
+    AsyncSnapshot<List<CreatorNotification>> snapshot,
+    List<CreatorNotification> notifications,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      WebStudioTitle(
+        eyebrow: 'Studio',
+        title: 'Notifications',
+        action: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (notifications.any((notification) => !notification.isRead))
+              WebButton(
+                'Mark all read',
+                style: WebButtonStyle.ghost,
+                onPressed: _markAllAsRead,
+              ),
+            if (notifications.isNotEmpty)
+              WebButton(
+                'Delete all',
+                style: WebButtonStyle.ghost,
+                onPressed: () {
+                  _selectAll(notifications);
+                  _confirmDeleteSelected().whenComplete(() {
+                    if (mounted) _exitSelectionMode();
+                  });
+                },
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 24),
+      if (snapshot.hasError)
+        WebEmpty(
+          title: 'Could not load notifications',
+          body: friendlyErrorMessage(snapshot.error!),
+        )
+      else if (!snapshot.hasData)
+        const Center(child: CircularProgressIndicator())
+      else if (notifications.isEmpty)
+        const WebNote(
+          'Nothing yet. Updates about orders, approvals and support land here.',
+        ),
+      for (final notification in notifications)
+        WebNotificationCard(
+          title: notification.title,
+          message: notification.message,
+          time: notification.createdAt,
+          isRead: notification.isRead,
+          onTap: () => _showNotificationDetail(notification),
+        ),
+    ],
+  );
 
   Widget _buildBody(
     AsyncSnapshot<List<CreatorNotification>> snapshot,

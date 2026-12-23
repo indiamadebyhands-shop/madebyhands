@@ -123,6 +123,11 @@ service cloud.firestore {
         allow read, write: if signedIn() && request.auth.uid == userId;
       }
 
+      // People this user blocked; the app hides their products and reviews.
+      match /blocked/{blockedUid} {
+        allow read, write: if signedIn() && request.auth.uid == userId;
+      }
+
       match /addresses/{addressId} {
         allow read, write: if signedIn() && request.auth.uid == userId;
       }
@@ -243,6 +248,39 @@ service cloud.firestore {
           (isAdminOrManager() ||
             getAfter(/databases/$(database)/documents/support_tickets/$(ticketId)).data.userId == request.auth.uid);
       }
+    }
+
+    // Reviews, products and creators people reported. Anyone signed in may
+    // file a report as themselves; only the admin team reads or closes them.
+    match /reports/{reportId} {
+      allow create: if signedIn() && !isSuspended() &&
+        request.resource.data.keys().hasOnly([
+          'kind', 'productId', 'reportedUserId', 'title', 'excerpt', 'reason',
+          'details', 'reporterId', 'reporterName', 'status', 'createdAt'
+        ]) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.kind in ['review', 'product', 'creator'] &&
+        request.resource.data.status == 'open' &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.productId is string &&
+        request.resource.data.productId.size() <= 128 &&
+        request.resource.data.reportedUserId is string &&
+        request.resource.data.reportedUserId.size() <= 128 &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() <= 200 &&
+        request.resource.data.excerpt is string &&
+        request.resource.data.excerpt.size() <= 1000 &&
+        request.resource.data.reason is string &&
+        request.resource.data.reason.size() <= 100 &&
+        request.resource.data.details is string &&
+        request.resource.data.details.size() <= 500 &&
+        request.resource.data.reporterName is string &&
+        request.resource.data.reporterName.size() <= 100;
+      allow read: if isAdminOrManager();
+      allow update: if isAdminOrManager() &&
+        changedKeys().hasOnly(['status', 'resolvedBy', 'resolvedAt']) &&
+        request.resource.data.status == 'resolved';
+      allow delete: if false;
     }
 
     // --------------------------------------------------------------- platform

@@ -7,6 +7,8 @@ import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_privacy_policy_page.dart';
 import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_terms_and_conditions_page.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_public_pages.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -83,6 +85,7 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (useWebDesign(context)) return const WebLandingShell();
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,

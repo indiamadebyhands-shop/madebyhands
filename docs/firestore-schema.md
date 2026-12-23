@@ -22,7 +22,8 @@ repository mappers and `firestore.rules` enforce these fields. All amounts are
   and republishes the products listed in `deactivatedProductIds` that are still
   `Approved`. Managers may suspend/verify but never change roles; only super
   admins change roles.
-- Subcollections (owner only): `favorites/{productId}`, `addresses/{addressId}` and
+- Subcollections (owner only): `favorites/{productId}`, `blocked/{uid}` (`name`,
+  `createdAt`; people whose products, store and reviews are hidden), `addresses/{addressId}` and
   `devices/{fcmToken}` (`token`, `platform`, `updatedAt` — push-notification
   tokens; written by the app on sign-in, deleted on sign-out, read by the server).
 
@@ -193,6 +194,14 @@ Written by the buyer app (own document only), read by the owner and admins. Hold
 `support_tickets/{ticketId}/messages/{messageId}` with `senderId` (the real
 uid), `senderRole`, `message`, `createdAt`.
 
+## Reports — `reports/{id}`
+
+Reviews, products and creators reported from the app: `kind` (`review` |
+`product` | `creator`), `productId`, `reportedUserId`, `title`, `excerpt`,
+`reason`, `details`, `reporterId`, `reporterName`, `status` (`open` |
+`resolved`), `createdAt`, `resolvedBy`, `resolvedAt`. Anyone signed in may
+create one as themselves; only admins and managers read or resolve them.
+
 ## Platform settings — `settings/platform_economics`
 
 `flatFee`, `percentFee`, `commissionThreshold`, `updatedAt`. Written by super
@@ -212,7 +221,7 @@ edited or deleted (see `firestore.rules`).
   `category.deleted`, `category.reset`, `user.suspended`, `user.reinstated`,
   `settings.fees_updated`, `story.created`, `story.updated`, `story.published`,
   `story.deleted`, `announcement.sent`, `order.rejected`, `order.refund_retried`,
-  `payout.released`, `access.granted`, `access.role_changed`
+  `payout.released`, `review.removed`, `report.resolved`, `access.granted`, `access.role_changed`
 - `category` — `creator` | `product` | `order` | `payout` | `category` | `user` |
   `access` | `stories` | `announcement` | `settings` (drives the filter chips)
 - `summary` — plain-language sentence shown in the log

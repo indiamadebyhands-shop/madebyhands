@@ -7,6 +7,12 @@ import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/support/domain/entities/support_ticket.dart';
 import 'package:madebyhands/features/support/domain/repositories/support_repository.dart';
+import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
+import 'package:madebyhands/features/web/web_icons.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+
+part 'support_center_web.dart';
 
 class SupportCenterPage extends StatefulWidget {
   final UserEntity user;
@@ -36,6 +42,7 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (isWebPage(context)) return _WebSupport(page: this);
     return Scaffold(
       appBar: AppBar(
         leading: widget.backButton,

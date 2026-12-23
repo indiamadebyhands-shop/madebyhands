@@ -7,6 +7,7 @@ import 'package:madebyhands/features/buyer/data/cart_snapshot_sync.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/domain/entities/public_creator.dart';
 import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.dart';
+import 'package:madebyhands/features/safety/domain/safety_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 part 'buyer_event.dart';
@@ -18,19 +19,34 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
   StreamSubscription? _favoriteSubscription;
   StreamSubscription? _creatorSubscription;
   StreamSubscription? _categorySubscription;
+  StreamSubscription? _blockedSubscription;
+
+  /// Everything the repository sent, before blocked people are left out.
+  /// Null until the first products arrive.
+  List<Product>? _allProducts;
+  List<PublicCreator> _allCreators = const [];
   String? _cartUserId;
 
   /// Keeps the online cart summary used for reminders; null turns it off.
   final CartSnapshotSync? _cartSync;
 
-  BuyerBloc({required BuyerRepository repository, CartSnapshotSync? cartSync})
-    : _repository = repository,
+  /// Supplies the people this buyer blocked; null turns blocking off.
+  final SafetyRepository? _safety;
+
+  BuyerBloc({
+    required BuyerRepository repository,
+    CartSnapshotSync? cartSync,
+    SafetyRepository? safety,
+  }) : _repository = repository,
+      _safety = safety,
       _cartSync = cartSync,
       super(const BuyerState()) {
     on<BuyerWatchProducts>(_onWatchProducts);
     on<BuyerProductsUpdated>(_onProductsUpdated);
     on<BuyerWatchFavorites>(_onWatchFavorites);
     on<BuyerWatchCreators>(_onWatchCreators);
+    on<BuyerWatchBlocked>(_onWatchBlocked);
+    on<BuyerBlockedUpdated>(_onBlockedUpdated);
     on<BuyerCreatorsUpdated>(_onCreatorsUpdated);
     on<BuyerLoadCart>(_onLoadCart);
     on<BuyerFavoritesUpdated>(_onFavoritesUpdated);
@@ -63,6 +79,7 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
       _favoriteSubscription,
       _creatorSubscription,
       _categorySubscription,
+      _blockedSubscription,
     ]) {
       await subscription?.cancel();
     }
@@ -70,6 +87,7 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
     _favoriteSubscription = null;
     _creatorSubscription = null;
     _categorySubscription = null;
+    _blockedSubscription = null;
   }
 
   Future<void> _onSessionEnded(
@@ -78,6 +96,8 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
   ) async {
     await _cancelSubscriptions();
     _cartUserId = null;
+    _allProducts = null;
+    _allCreators = const [];
     _cartSync?.reset();
     emit(const BuyerState());
   }
@@ -93,7 +113,41 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
   void _onCreatorsUpdated(
     BuyerCreatorsUpdated event,
     Emitter<BuyerState> emit,
-  ) => emit(state.copyWith(creators: event.creators));
+  ) {
+    _allCreators = event.creators;
+    emit(state.copyWith(creators: _visibleCreators(state.blockedIds)));
+  }
+
+  List<PublicCreator> _visibleCreators(Set<String> blocked) => [
+    for (final creator in _allCreators)
+      if (!blocked.contains(creator.uid)) creator,
+  ];
+
+  void _onWatchBlocked(BuyerWatchBlocked event, Emitter<BuyerState> emit) {
+    _blockedSubscription?.cancel();
+    _blockedSubscription = _safety
+        ?.watchBlocked(event.userId)
+        .listen(
+          (people) =>
+              add(BuyerBlockedUpdated({for (final p in people) p.uid})),
+          // Shopping carries on; nothing is hidden until the list loads.
+          onError: (_) {},
+        );
+  }
+
+  Future<void> _onBlockedUpdated(
+    BuyerBlockedUpdated event,
+    Emitter<BuyerState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        blockedIds: event.blockedIds,
+        creators: _visibleCreators(event.blockedIds),
+      ),
+    );
+    final products = _allProducts;
+    if (products != null) await _showProducts(products, emit);
+  }
 
   Future<void> _onLoadCart(
     BuyerLoadCart event,
@@ -173,14 +227,26 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
   Future<void> _onProductsUpdated(
     BuyerProductsUpdated event,
     Emitter<BuyerState> emit,
+  ) {
+    _allProducts = event.products;
+    return _showProducts(event.products, emit);
+  }
+
+  Future<void> _showProducts(
+    List<Product> all,
+    Emitter<BuyerState> emit,
   ) async {
-    final quantities = _sanitizeCart(state.cartQuantities, event.products);
+    final products = [
+      for (final product in all)
+        if (!state.blockedIds.contains(product.creatorUid)) product,
+    ];
+    final quantities = _sanitizeCart(state.cartQuantities, products);
     final selections = Map<String, ProductCustomizationSelection>.from(
       state.cartCustomizations,
     )..removeWhere((productId, _) => !quantities.containsKey(productId));
     emit(
       state.copyWith(
-        products: event.products,
+        products: products,
         cartQuantities: quantities,
         cartCustomizations: selections,
         isLoadingProducts: false,

@@ -120,7 +120,11 @@ The rules are load-bearing, not advisory — deploy them alongside API changes.
 - **Address auto-fill**: `/api/address-lookup` (signed-in) wraps India Post PIN data and OpenStreetMap reverse geocoding (`server/address.js`); the client is `AddressLookupService`. Location permission is asked only when "Use my current location" is tapped.
 - **Share links** are `https://www.madebyhands.shop/p/<productId>` and `/s/<creatorId>` (`ShareLinks`). `vercel.json` routes them to `api/share-preview.js`, which returns the app's index.html with that item's Open Graph tags. Vercel serves real files before rewrites, so a preview can't be attached to `/?product=` links (those still open the product).
 - **Visitor counts**: `VisitTracker.record()` runs once per launch and POSTs `/api/track-visit` (no auth, random install id, once per id per day, IST days). Admin Overview reads `site_stats*`.
-- New admin sections are appended to `_sections` in `admin_dashboard_page.dart` after Activity Logs so the bell's indices (1, 2, 4, 6) stay valid.
+- New admin sections are appended to `_sections` in `admin_dashboard_page.dart` after Activity Logs so the bell's indices (1, 2, 4, 6, 12) stay valid.
+
+## Reporting and blocking
+
+`lib/features/safety/` (Google Play requires it for user content). Reports go to `reports/` and Admin → Reports; blocks are `users/{uid}/blocked/{uid}`. `BuyerBloc` leaves blocked people out of `products` and `creators`; the product page hides their reviews. The privacy policy and deletion pages for Google Play are `web/privacy.html` and `web/delete-account.html` (served at `/privacy` and `/delete-account`); `test/privacy_pages_test.dart` checks the policy matches the app.
 
 ## Environment variables
 
@@ -132,7 +136,7 @@ Use Razorpay **test** credentials until checkout and verification have been exer
 
 ## Terms and Conditions
 
-The approved terms live in `lib/core/legal/terms_text.dart` (wording must match the signed-off document) and are shown by `TermsDocument` on both the buyer and creator Terms pages. Facts the text quotes (version, effective date, notice address, grievance officer phone) are in `lib/core/legal/legal_info.dart`; an empty value drops its line instead of showing a blank. The "who we are" paragraph (`whoWeAre` in `terms_text.dart`) is clause 1.1 and also opens both privacy policies; update it once the business is registered. Creators must tick "I agree" before submitting verification (`termsAcceptedVersion`/`termsAcceptedAt` are saved on `creator_verifications`); the role-selection page tells new users that continuing means they are 18+ and accept the terms.
+The approved terms live in `lib/core/legal/terms_text.dart` (wording must match the signed-off document) and are shown by `TermsDocument` on both the buyer and creator Terms pages. Facts the text quotes (version, effective date, notice address, grievance officer phone) are in `lib/core/legal/legal_info.dart`; an empty value drops its line instead of showing a blank. The privacy policy (`privacy_text.dart`) works the same way and is shared by buyers and creators; `web/privacy.html` is its public copy. Once the business is registered, update clause 1.1 of both. Creators must tick "I agree" before submitting verification (`termsAcceptedVersion`/`termsAcceptedAt` are saved on `creator_verifications`); the role-selection page tells new users that continuing means they are 18+ and accept the terms.
 
 ## Tests
 
@@ -162,6 +166,13 @@ The cart itself stays on the device (SharedPreferences). `CartSnapshotSync` (`li
 - `PageWidth` (`lib/core/widgets/page_width.dart`) centres a page on tablets and laptops; `BuyerBackground(maxWidth:)` applies it. Use it around the body of any new page. `isWideScreen` (1000 px) switches to laptop layouts such as the admin side menu.
 - `AppScrollBehavior` lets a mouse drag swipeable areas on the web.
 - `test/responsive_layout_test.dart` builds every main screen at six sizes on fake Firestore data (`test/helpers/fake_firestore.dart`) and fails on overflow; add new screens to its list.
+
+## Website design (laptop browsers)
+
+- `lib/features/web/` holds the website look: `web_kit.dart` (colours, type, buttons, cards), `web_shell.dart` (header, footer, `WebPage`, `WebNav`) and whole pages. It is used only when `useWebDesign` is true: a browser at least 1000 px wide. Phones, narrow windows and the Android/iOS apps keep the app's screens.
+- Screens that exist in both looks keep one state class. The website layout is a `part` file next to the screen (`checkout_web.dart`, `creator_orders_web.dart`, …) and calls the same private methods, so change behaviour once, in the screen. Pick the layout with `isWebPage(context)`.
+- Pages open inside `WebShell`'s own navigator. In the two dashboards use `_navigator`/`_push`, not `Navigator.of(context)`. Pages named `webCheckoutPage` or `webFormPage` stay open when the window becomes too narrow, so no payment or half-filled form is lost.
+- Tests turn the look on with `debugWebDesign = true` (`test/web_design_test.dart`, and the "website page" list in `test/responsive_layout_test.dart`).
 
 ## Account deactivation, product drafts, reorder
 

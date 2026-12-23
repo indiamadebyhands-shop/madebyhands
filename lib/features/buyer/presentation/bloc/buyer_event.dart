@@ -36,6 +36,16 @@ final class BuyerFavoritesUpdated extends BuyerEvent {
   const BuyerFavoritesUpdated(this.favoriteIds);
 }
 
+final class BuyerWatchBlocked extends BuyerEvent {
+  final String userId;
+  const BuyerWatchBlocked(this.userId);
+}
+
+final class BuyerBlockedUpdated extends BuyerEvent {
+  final Set<String> blockedIds;
+  const BuyerBlockedUpdated(this.blockedIds);
+}
+
 final class BuyerToggleFavorite extends BuyerEvent {
   final String userId;
   final Product product;

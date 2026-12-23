@@ -654,6 +654,26 @@ const _adminTasks = <GuideTask>[
       ]),
     ),
   ], destination: GuideDestination.adminSupport),
+  GuideTask('Handle a report', Icons.flag_outlined, [
+    GuideStep(
+      'Open "Reports". New ones are at the top, with the reason and who sent them.',
+      Sketch('Reports', [
+        SketchField('Search reports', icon: Icons.search),
+        SketchRow(Icons.flag_outlined, 'Review · Spam', hot: true),
+      ]),
+    ),
+    GuideStep(
+      'Remove a bad review here. For a product or a person, open Products or Users and reject the product or send a warning.',
+      Sketch('Reports', [
+        SketchButton('Remove review', outlined: true, hot: true),
+        SketchButton('Open Users', outlined: true),
+      ]),
+    ),
+    GuideStep(
+      'Tap "Mark as resolved" when you are done.',
+      Sketch('Reports', [SketchButton('Mark as resolved', hot: true)]),
+    ),
+  ], destination: GuideDestination.adminReports),
   GuideTask('Warn or suspend a user', Icons.gavel_outlined, [
     GuideStep(
       'Open "Users", find the person and tap the three dots.',

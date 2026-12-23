@@ -10,6 +10,10 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+
+part 'saved_addresses_web.dart';
 
 Future<SavedAddress?> showSavedAddressForm(
   BuildContext context, {
@@ -20,8 +24,7 @@ Future<SavedAddress?> showSavedAddressForm(
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  builder: (_) =>
-      _AddressForm(address: existing, lookupService: lookupService),
+  builder: (_) => _AddressForm(address: existing, lookupService: lookupService),
 );
 
 class SavedAddressesPage extends StatelessWidget {
@@ -35,8 +38,10 @@ class SavedAddressesPage extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) =>
-      BuyerBackground(child: _SavedAddressesBody(page: this));
+  Widget build(BuildContext context) => BuyerBackground(
+    maxWidth: webMaxWidth(context),
+    child: _SavedAddressesBody(page: this),
+  );
 }
 
 /// Holds the page state below [BuyerBackground], so dialogs and sheets opened
@@ -59,6 +64,18 @@ class _SavedAddressesPageState extends State<_SavedAddressesBody> {
 
   @override
   Widget build(BuildContext context) {
+    if (isWebPage(context)) {
+      return StreamBuilder<List<SavedAddress>>(
+        stream: _addresses,
+        builder: (_, snapshot) => _WebAddresses(
+          page: this,
+          addresses: snapshot.data,
+          error: snapshot.hasError
+              ? friendlyErrorMessage(snapshot.error!)
+              : null,
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         leading: const BuyerBackButton(),
@@ -145,14 +162,7 @@ class _SavedAddressesPageState extends State<_SavedAddressesBody> {
                             icon: const Icon(Icons.more_vert),
                             onSelected: (value) async {
                               if (value == 'edit') {
-                                final updated = await showSavedAddressForm(
-                                  context,
-                                  existing: address,
-                                );
-                                if (!context.mounted) return;
-                                if (updated != null) {
-                                  await _saveAddress(context, updated);
-                                }
+                                await _edit(context, address);
                               } else if (value == 'delete') {
                                 await _confirmDelete(context, address);
                               } else if (value == 'default') {
@@ -217,17 +227,19 @@ class _SavedAddressesPageState extends State<_SavedAddressesBody> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
-        onPressed: () async {
-          final address = await showSavedAddressForm(context);
-          if (!context.mounted) return;
-          if (address != null) {
-            await _saveAddress(context, address);
-          }
-        },
+        onPressed: () => _edit(context),
         icon: const Icon(Icons.add),
         label: const Text('Add address'),
       ),
     );
+  }
+
+  /// Adds an address, or changes [existing].
+  Future<void> _edit(BuildContext context, [SavedAddress? existing]) async {
+    final address = await showSavedAddressForm(context, existing: existing);
+    if (address != null && context.mounted) {
+      await _saveAddress(context, address);
+    }
   }
 
   Future<void> _confirmDelete(
@@ -485,7 +497,9 @@ class _AddressFormState extends State<_AddressForm> {
                     )
                   : const Icon(Icons.my_location, size: 18),
               label: Text(
-                _locating ? 'Finding your location…' : 'Use my current location',
+                _locating
+                    ? 'Finding your location…'
+                    : 'Use my current location',
               ),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(44),

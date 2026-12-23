@@ -26,6 +26,23 @@ import 'package:madebyhands/features/guide/presentation/coach_tour.dart';
 import 'package:madebyhands/features/guide/presentation/user_guide_page.dart';
 import 'package:madebyhands/features/support/presentation/pages/support_center_page.dart';
 import 'package:madebyhands/init_dependencies.dart';
+import 'package:flutter/services.dart';
+import 'package:madebyhands/core/constants/share_links.dart';
+import 'package:madebyhands/core/legal/terms_document.dart';
+import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:madebyhands/features/buyer/presentation/views/profile_tab.dart';
+import 'package:madebyhands/features/creator/domain/entities/creator_order.dart';
+import 'package:madebyhands/features/creator/domain/entities/creator_product.dart';
+import 'package:madebyhands/features/orders/domain/order_status.dart';
+import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
+import 'package:madebyhands/features/web/web_icons.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_studio.dart';
+import 'package:madebyhands/features/web/web_public_pages.dart';
+import 'package:madebyhands/features/web/web_shop_pages.dart';
+
+part 'creator_studio_web.dart';
 
 class CreatorDashboardPage extends StatefulWidget {
   final UserEntity user;
@@ -90,6 +107,44 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
     ),
   ];
 
+  /// The same tour for the website, where the tabs have other names.
+  late final List<TourStop> _webTour = [
+    _tour[0],
+    TourStop(
+      'Listings',
+      _tour[1].text,
+      target: _webTabKeys[1],
+    ),
+    TourStop('Orders', _tour[2].text, target: _webTabKeys[2]),
+    TourStop('Earnings', _tour[3].text, target: _webTabKeys[3]),
+    TourStop(
+      'Storefront',
+      _tour[4].text,
+      target: _webTabKeys[5],
+    ),
+    TourStop('Notifications', _tour[5].text, target: _bellKey),
+    TourStop(
+      'Stuck?',
+      'Open this menu any time for picture guides, or to talk to our team.',
+      target: _helpKey,
+    ),
+  ];
+
+  // The website opens its pages inside a shell of its own, below the header.
+  final _webNavigator = GlobalKey<NavigatorState>();
+  final _webPages = WebPageObserver();
+  final _webTab = ValueNotifier(0);
+  final _webTabKeys = [for (final _ in _webTabs) GlobalKey()];
+
+  /// Rebuilds the studio page, which lives in a route of its own.
+  final _studioChanges = ValueNotifier(0);
+
+  // Read once, for the numbers in the studio banner, tabs and header.
+  final _products = ValueNotifier<List<CreatorProduct>?>(null);
+  final _orders = ValueNotifier<List<CreatorOrder>?>(null);
+  final _unread = ValueNotifier(0);
+  final _studioFeeds = <StreamSubscription<Object?>>[];
+
   static const List<String> _titles = [
     'Artisan Dashboard',
     'My Products',
@@ -102,6 +157,7 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
   void initState() {
     super.initState();
     guideRequests.addListener(_handleGuideRequest);
+    _webPages.current.addListener(_onWebPageChanged);
     _moderationLevel = widget.user.creatorModerationLevel;
     _moderationReason = widget.user.creatorModerationReason;
     _moderationSubscription = FirebaseFirestore.instance
@@ -125,6 +181,7 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
         _moderationLevel = level;
         _moderationReason = reason;
       });
+      _studioChanges.value++;
     }
     _scheduleWarningDialog(
       level: level,
@@ -137,14 +194,204 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
   void dispose() {
     guideRequests.removeListener(_handleGuideRequest);
     _moderationSubscription.cancel();
+    for (final feed in _studioFeeds) {
+      feed.cancel();
+    }
+    _webPages.current.dispose();
+    _webTab.dispose();
+    _studioChanges.dispose();
+    _products.dispose();
+    _orders.dispose();
+    _unread.dispose();
     super.dispose();
   }
 
-  void _push(Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  NavigatorState get _navigator =>
+      _webNavigator.currentState ?? Navigator.of(context);
 
-  void _openSupport() =>
-      _push(SupportCenterPage(user: widget.user, repository: serviceLocator()));
+  bool get _isWebOpen => _webNavigator.currentState != null;
+
+  void _push(Widget page, {String? name}) => _navigator.push(
+    _isWebOpen
+        ? WebRoute<void>(name: name, builder: (_) => page)
+        : MaterialPageRoute<void>(builder: (_) => page),
+  );
+
+  /// Opens a website page, unless it is already the one on top.
+  void _openWeb(String name, Widget page) {
+    if (_webPages.current.value != name) _push(page, name: name);
+  }
+
+  /// A half-filled form must survive the window being made narrower.
+  bool _isWeb(BuildContext context) =>
+      useWebDesign(context) || _webPages.current.value == webFormPage;
+
+  void _onWebPageChanged() {
+    if (mounted && !useWebDesign(context)) setState(() {});
+  }
+
+  void _openTab(int index) {
+    _navigator.popUntil((route) => route.isFirst);
+    _webTab.value = index;
+    // Where the app would be, should the window become narrow.
+    _selectedIndex = switch (index) {
+      4 => 0,
+      5 => 4,
+      _ => index,
+    };
+    _visited.add(_selectedIndex);
+  }
+
+  void _switchToBuyer() {
+    final profile = context.read<CreatorBloc>().state.profile;
+    if (profile != null) switchCreatorToBuyer(context, widget.user, profile);
+  }
+
+  void _openStorefront() {
+    final profile = context.read<CreatorBloc>().state.profile;
+    if (profile == null) return;
+    _openWeb(
+      'storefront',
+      ValueListenableBuilder(
+        valueListenable: _products,
+        builder: (_, products, _) {
+          final live = [
+            for (final product in products ?? const <CreatorProduct>[])
+              if (product.isApproved && product.isActive) product,
+          ];
+          return WebStorefrontPage(
+            creator: publicCreatorOf(profile),
+            products: [
+              for (final product in live) publicProductOf(product, profile),
+            ],
+            userId: null,
+            onProductTap: (tapped) => _push(
+              AddProductPage(
+                profile: profile,
+                initialProduct: live.firstWhere(
+                  (product) => product.id == tapped.id,
+                ),
+              ),
+              name: webFormPage,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _copyStudioLink(CreatorProfile profile) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(
+      ClipboardData(text: ShareLinks.creator(profile.uid).toString()),
+    );
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Studio link copied')));
+  }
+
+  Future<void> _signOut() async {
+    final bloc = context.read<AuthBloc>();
+    if (await confirmSignOut(context)) bloc.add(AuthLogoutRequested());
+  }
+
+  /// Shopping needs the buyer side, so those links offer to switch.
+  late final WebNav _webNav = WebNav(
+    home: () => _openTab(0),
+    shop: ({category, query}) => _switchToBuyer(),
+    creators: _switchToBuyer,
+    stories: () => _openWeb('stories', const WebStoriesPage()),
+    about: () => _openWeb('about', const WebAboutPage()),
+    wishlist: _switchToBuyer,
+    cart: _switchToBuyer,
+    notifications: () => _openTab(4),
+    account: () => _openTab(5),
+    orders: () => _openTab(2),
+    addresses: _switchToBuyer,
+    support: _openSupport,
+    terms: () => _openWeb('terms', const WebLegalPage(LegalDocument.terms)),
+    privacy: () =>
+        _openWeb('privacy', const WebLegalPage(LegalDocument.privacy)),
+    guide: () => _openWeb(
+      'guide',
+      const UserGuidePage(activeAudience: GuideAudience.creator),
+    ),
+    product: (_) => _switchToBuyer(),
+    creator: (_) => _switchToBuyer(),
+  );
+
+  void _watchStudio(String uid) {
+    if (_studioFeeds.isNotEmpty) return;
+    final repository = serviceLocator<CreatorRepository>();
+    _studioFeeds.addAll([
+      repository
+          .watchCreatorProducts(uid)
+          .listen((products) => _products.value = products, onError: (_) {}),
+      repository
+          .watchCreatorOrders(uid)
+          .listen((orders) => _orders.value = orders, onError: (_) {}),
+      repository
+          .watchNotifications(uid)
+          .listen(
+            (notifications) => _unread.value = notifications
+                .where((notification) => !notification.isRead)
+                .length,
+            onError: (_) {},
+          ),
+    ]);
+  }
+
+  Widget _buildWebsite(CreatorProfile profile) {
+    _watchStudio(profile.uid);
+    return TourHost(
+      id: 'creator_tour',
+      stops: _webTour,
+      onBeforeStart: () => _openTab(0),
+      child: WebShell(
+        nav: _webNav,
+        navigatorKey: _webNavigator,
+        observer: _webPages,
+        home: (_) => _WebStudio(page: this),
+        header: ValueListenableBuilder(
+          valueListenable: _unread,
+          builder: (_, unread, _) => WebHeader(
+            nav: _webNav,
+            page: _webPages.current,
+            userName: profile.name.isEmpty ? widget.user.name : profile.name,
+            userEmail: widget.user.email,
+            unread: unread,
+            showShopping: false,
+            keys: {'Notifications': _bellKey, 'menu': _helpKey},
+            menu: [
+              (label: 'Your studio', onTap: _webNav.home),
+              (label: 'Orders', onTap: _webNav.orders),
+              (label: 'Storefront', onTap: _webNav.account),
+              (label: 'Notifications', onTap: _webNav.notifications),
+              (label: 'Help & support', onTap: _webNav.support),
+              (label: 'How to use the app', onTap: _webNav.guide),
+              (
+                label: widget.user.hasBuyerRole
+                    ? 'Switch to buyer account'
+                    : 'Make a buyer account',
+                onTap: _switchToBuyer,
+              ),
+            ],
+            onSignOut: _signOut,
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool get _hasWarning => _moderationLevel > 0 && _moderationLevel < 3;
+
+  void _openSupport() {
+    final page = SupportCenterPage(
+      user: widget.user,
+      repository: serviceLocator(),
+    );
+    _isWebOpen ? _openWeb('support', page) : _push(page);
+  }
 
   /// The setup checklist and "Take me there" in the user guide.
   void _handleGuideRequest() {
@@ -171,7 +418,7 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
         _select(1);
         // Otherwise the Products tab explains why adding is not possible.
         if (profile.isVerified && _moderationLevel < 2) {
-          _push(AddProductPage(profile: profile));
+          _push(AddProductPage(profile: profile), name: webFormPage);
         }
       default:
         break;
@@ -179,6 +426,7 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
   }
 
   void _select(int index) {
+    if (_isWebOpen) return _openTab(index == 4 ? 5 : index);
     setState(() {
       _selectedIndex = index;
       _visited.add(index);
@@ -314,6 +562,7 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
               ),
             );
           }
+          if (_isWeb(context)) return _buildWebsite(profile);
           return TourHost(
             id: 'creator_tour',
             stops: _tour,
@@ -334,7 +583,7 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
                   ),
                   iconTheme: const IconThemeData(color: Color(0xFF8B261D)),
                   centerTitle: true,
-                  leading: _moderationLevel > 0 && _moderationLevel < 3
+                  leading: _hasWarning
                       ? IconButton(
                           tooltip: 'View account warning',
                           onPressed: () => _showModerationWarning(

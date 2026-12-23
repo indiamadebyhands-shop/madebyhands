@@ -17,6 +17,7 @@ int? adminSectionForCategory(String? category) => switch (category) {
   'support' ||
   'support_reply' ||
   'support_resolved' => 6,
+  'content_report' => 12,
   _ => null,
 };
 

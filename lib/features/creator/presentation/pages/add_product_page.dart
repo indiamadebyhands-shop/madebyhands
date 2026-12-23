@@ -19,6 +19,7 @@ import 'package:madebyhands/features/creator/presentation/pages/manage_bank_acco
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
 import 'package:madebyhands/features/creator/presentation/widgets/shipping_time_field.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
 
 class AddProductPage extends StatefulWidget {
   final CreatorProfile profile;
@@ -566,7 +567,7 @@ class _AddProductPageState extends State<AddProductPage> {
       child: BuyerBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(
+        appBar: isWebPage(context) ? null : AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
           title: Text(
@@ -630,6 +631,17 @@ class _AddProductPageState extends State<AddProductPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (isWebPage(context))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: WebFormTitle(
+                        backLabel: 'Listings',
+                        title: _isEditing ? 'Edit piece' : 'Add a piece',
+                        subtitle:
+                            'Saving sends the piece for approval. Edited '
+                            'pieces go back to review.',
+                      ),
+                    ),
                   const FirstTimeTip(
                     id: 'tip_add_product',
                     text:

@@ -6,6 +6,17 @@ import 'package:madebyhands/features/creator/domain/entities/creator_order.dart'
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 import 'package:madebyhands/init_dependencies.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:madebyhands/features/creator/domain/entities/creator_bank_account.dart';
+import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
+import 'package:madebyhands/features/creator/presentation/views/creator_orders_view.dart';
+import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
+import 'package:madebyhands/features/guide/domain/guide_actions.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_studio.dart';
+
+part 'creator_earnings_web.dart';
 
 /// Creator payouts derived from the fee snapshot stored on each order.
 class CreatorEarningsView extends StatefulWidget {
@@ -20,7 +31,14 @@ class CreatorEarningsView extends StatefulWidget {
 class _CreatorEarningsViewState extends State<CreatorEarningsView> {
   late final Stream<List<CreatorOrder>> _orders = serviceLocator<CreatorRepository>()
       .watchCreatorOrders(widget.creatorId);
+  final _searchController = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +92,17 @@ class _CreatorEarningsViewState extends State<CreatorEarningsView> {
             )
             .toList();
 
+        if (isWebPage(context)) {
+          return _WebEarnings(
+            creatorId: widget.creatorId,
+            orders: orders,
+            shown: shown,
+            available: available,
+            upcoming: upcoming,
+            search: _searchController,
+            onSearch: (value) => setState(() => _query = value),
+          );
+        }
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [

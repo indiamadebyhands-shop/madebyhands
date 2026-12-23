@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:madebyhands/core/legal/legal_info.dart';
 import 'package:madebyhands/core/legal/terms_text.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_terms_and_conditions_page.dart';
-import 'package:madebyhands/features/buyer/presentation/pages/buyer_privacy_policy_page.dart';
-import 'package:madebyhands/features/creator/presentation/pages/privacy_policy_page.dart';
 import 'package:madebyhands/features/creator/presentation/pages/terms_and_conditions_page.dart';
 
 void main() {
@@ -134,8 +132,6 @@ void main() {
   for (final (name, page) in <(String, Widget)>[
     ('buyer terms', const BuyerTermsAndConditionsPage()),
     ('creator terms', const TermsAndConditionsPage()),
-    ('buyer privacy policy', const BuyerPrivacyPolicyPage()),
-    ('creator privacy policy', const PrivacyPolicyPage()),
   ]) {
     testWidgets('the $name says who runs MadeByHands', (tester) async {
       await openPage(tester, page);

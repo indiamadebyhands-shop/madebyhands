@@ -12,8 +12,14 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/product_card.dart';
+import 'package:madebyhands/features/safety/domain/content_report.dart';
+import 'package:madebyhands/features/safety/presentation/safety_actions.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:madebyhands/features/web/web_icons.dart';
+import 'package:madebyhands/features/web/web_kit.dart';
+import 'package:madebyhands/features/web/web_shell.dart';
+import 'package:madebyhands/features/web/web_shop_pages.dart';
 
 class PublicCreatorStorefrontPage extends StatelessWidget {
   final PublicCreator creator;
@@ -27,8 +33,57 @@ class PublicCreatorStorefrontPage extends StatelessWidget {
     required this.onProductTap,
   });
 
+  Widget _safetyMenu(BuildContext context) => SafetyMenu(
+    personName: creator.displayName,
+    target: ReportTarget(
+      kind: ReportKind.creator,
+      reportedUserId: creator.uid,
+      title: creator.displayName,
+    ),
+    // Leave the store that is now hidden.
+    onBlocked: () {
+      if (context.mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    },
+  );
+
+  Widget _webPage(BuildContext context) => BlocBuilder<BuyerBloc, BuyerState>(
+    buildWhen: (previous, current) => previous.products != current.products,
+    builder: (context, state) => WebStorefrontPage(
+      creator: creator,
+      products: state.products
+          .where((product) => product.creatorUid == creator.uid)
+          .toList(),
+      userId: buyerId,
+      onProductTap: onProductTap ?? (_) {},
+      actions: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Builder(
+            builder: (button) => WebButton(
+              'Share',
+              style: WebButtonStyle.light,
+              leading: WebGlyph.share,
+              onPressed: () => _shareCreator(context, button, creator),
+            ),
+          ),
+          if (creator.uid != buyerId) ...[
+            const SizedBox(width: 8),
+            Material(
+              color: BuyerColors.card,
+              shape: const CircleBorder(),
+              child: _safetyMenu(context),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (isWebPage(context)) return _webPage(context);
     return BuyerBackground(
       maxWidth: PageWidth.grid,
       child: Scaffold(
@@ -39,6 +94,7 @@ class PublicCreatorStorefrontPage extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          actions: [if (creator.uid != buyerId) _safetyMenu(context)],
         ),
         body: BlocBuilder<BuyerBloc, BuyerState>(
           buildWhen: (previous, current) =>
@@ -148,37 +204,38 @@ class _StorefrontBody extends StatelessWidget {
   }
 }
 
+Future<void> _shareCreator(
+  BuildContext context,
+  BuildContext shareButtonContext,
+  PublicCreator creator,
+) async {
+  final creatorLink = ShareLinks.creator(creator.uid);
+  final renderBox = shareButtonContext.findRenderObject() as RenderBox?;
+
+  try {
+    await SharePlus.instance.share(
+      ShareParams(
+        title: creator.displayName,
+        subject: 'Discover ${creator.displayName} on MadeByHands',
+        text: 'Discover ${creator.displayName} on MadeByHands: $creatorLink',
+        sharePositionOrigin: renderBox == null
+            ? null
+            : renderBox.localToGlobal(Offset.zero) & renderBox.size,
+      ),
+    );
+  } catch (_) {
+    await Clipboard.setData(ClipboardData(text: creatorLink.toString()));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Creator link copied')));
+  }
+}
+
 class _CreatorHeader extends StatelessWidget {
   final PublicCreator creator;
 
   const _CreatorHeader({required this.creator});
-
-  Future<void> _shareCreator(
-    BuildContext context,
-    BuildContext shareButtonContext,
-  ) async {
-    final creatorLink = ShareLinks.creator(creator.uid);
-    final renderBox = shareButtonContext.findRenderObject() as RenderBox?;
-
-    try {
-      await SharePlus.instance.share(
-        ShareParams(
-          title: creator.displayName,
-          subject: 'Discover ${creator.displayName} on MadeByHands',
-          text: 'Discover ${creator.displayName} on MadeByHands: $creatorLink',
-          sharePositionOrigin: renderBox == null
-              ? null
-              : renderBox.localToGlobal(Offset.zero) & renderBox.size,
-        ),
-      );
-    } catch (_) {
-      await Clipboard.setData(ClipboardData(text: creatorLink.toString()));
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Creator link copied')));
-    }
-  }
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -216,7 +273,7 @@ class _CreatorHeader extends StatelessWidget {
                     builder: (shareButtonContext) => IconButton.filledTonal(
                       tooltip: 'Share creator profile',
                       onPressed: () =>
-                          _shareCreator(context, shareButtonContext),
+                          _shareCreator(context, shareButtonContext, creator),
                       icon: const Icon(Icons.share_outlined, size: 14),
                       style: IconButton.styleFrom(
                         minimumSize: const Size(30, 30),
