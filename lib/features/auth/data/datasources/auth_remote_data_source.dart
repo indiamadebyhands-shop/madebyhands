@@ -299,23 +299,35 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     // A creator's live listings and storefront are hidden while paused. The
     // ids are remembered so only these come back on reactivation.
-    final pausedProductIds = <String>[];
-    if (role == 'creator' || role == 'seller' || roles.contains('creator')) {
-      try {
-        final live = await firestore
-            .collection('products')
-            .where('creatorUid', isEqualTo: uid)
-            .where('isActive', isEqualTo: true)
-            .get();
-        for (final doc in live.docs) {
+    final isCreator =
+        role == 'creator' || role == 'seller' || roles.contains('creator');
+    final live = isCreator
+        ? (await firestore
+                  .collection('products')
+                  .where('creatorUid', isEqualTo: uid)
+                  .where('isActive', isEqualTo: true)
+                  .get())
+              .docs
+        : const <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+
+    // Saved before anything is hidden: if this is refused, nothing changes.
+    await userReference.update({
+      'isDeactivated': true,
+      'deactivatedAt': FieldValue.serverTimestamp(),
+      'deactivatedProductIds': [for (final doc in live) doc.id],
+      ...extra,
+    });
+
+    if (isCreator) {
+      for (final doc in live) {
+        try {
           await doc.reference.update({
             'isActive': false,
             'updatedAt': FieldValue.serverTimestamp(),
           });
-          pausedProductIds.add(doc.id);
+        } catch (error) {
+          debugPrint('Could not hide listing ${doc.id}: $error');
         }
-      } catch (error) {
-        debugPrint('Could not hide every listing: $error');
       }
       try {
         await firestore.collection('creator_profiles').doc(uid).update({
@@ -326,17 +338,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
     }
 
-    // Nothing is deleted, but reminders and pushes stop while paused.
+    // Reminders and pushes stop while paused.
     await _deleteQuietly(firestore.collection('cart_snapshots').doc(uid));
     await NotificationMessagingService.instance.unregister();
     await _deleteQuery(userReference.collection('devices'));
-
-    await userReference.update({
-      'isDeactivated': true,
-      'deactivatedAt': FieldValue.serverTimestamp(),
-      'deactivatedProductIds': pausedProductIds,
-      ...extra,
-    });
     await signOut();
   }
 
