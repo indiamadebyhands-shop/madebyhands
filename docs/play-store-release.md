@@ -55,13 +55,10 @@ the number after `+` must increase each time.
 
 ## 5. Play Console
 
-- **Terms and Conditions (before publishing)**: the full terms are in the app
-  (`lib/core/legal/terms_text.dart`). Fill in the three blanks in
-  `lib/core/legal/legal_info.dart` first: `termsEffectiveDate`,
-  `noticeAddress` and `grievanceOfficerPhone`. While they are empty the Terms
-  page simply leaves those lines out. Change `termsVersion` (and the text)
-  together whenever the terms change; section 19.2 asks for 15 days' notice of
-  changes that affect money, listings or rights.
+- **Store text, pictures and form answers**: `docs/play-store/listing.md`.
+- **Terms and privacy**: both are filled in (`lib/core/legal/`). Change the
+  version together with the text; section 19.2 of the terms asks for 15 days'
+  notice of changes that affect money, listings or rights.
 - **Data safety**: the app collects name, email, phone, address and photos
   (account and orders), identity documents and payout details (creators),
   purchase history, a short cart summary (item count, one item name, last-seen time) used for one reminder push and abandoned-cart counts, wishlist, device push token, an anonymous random install id (visit
@@ -80,8 +77,9 @@ the number after `+` must increase each time.
   account.
 - **Content rating** questionnaire, **target audience** (18+ is simplest, the
   app takes payments), **ads**: none.
-- Store listing: 512×512 icon, 1024×500 feature graphic, at least two phone
-  screenshots (see `docs/screenshots/`).
+- Store listing: the icon, feature graphic and first two screenshots are in
+  `docs/play-store/`. Google refuses screenshots that are more than twice as
+  tall as they are wide.
 - New personal developer accounts must run a closed test with 12+ testers for
   14 days before applying for production access.
 
