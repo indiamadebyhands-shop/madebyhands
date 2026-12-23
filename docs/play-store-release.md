@@ -32,9 +32,15 @@ fails in the store build without it.
 
 ## 3. Build
 
+On Windows, `tool\release_android.ps1` does it all (it also writes
+`key.properties` the first time):
+
 ```sh
-flutter build appbundle --release
+powershell -ExecutionPolicy Bypass -File tool\release_android.ps1
 ```
+
+Anywhere else: `flutter build appbundle --release`. The build needs Java 17 or
+21; choose it with `flutter config --jdk-dir "<folder>"`.
 
 The bundle is `build/app/outputs/bundle/release/app-release.aab`. The payment
 API address defaults to `https://www.madebyhands.shop`, so no `--dart-define`
