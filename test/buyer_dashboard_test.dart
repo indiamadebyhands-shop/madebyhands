@@ -871,7 +871,8 @@ void main() {
       find.widgetWithText(TextFormField, 'Why are you leaving? *'),
       'Switching to a different app',
     );
-    await tester.tap(find.text('Permanently Delete'));
+    expect(find.textContaining('within 30 days'), findsOneWidget);
+    await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
     expect(repository.deletedUid, buyer.uid);
     expect(repository.deletedReason, 'Switching to a different app');

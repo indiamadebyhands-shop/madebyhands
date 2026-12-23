@@ -20,7 +20,8 @@ repository mappers and `firestore.rules` enforce these fields. All amounts are
   active order). A creator's live products are switched off and their
   `creator_profiles.isDeactivated` is set; signing in again clears all of it
   and republishes the products listed in `deactivatedProductIds` that are still
-  `Approved`. Managers may suspend/verify but never change roles; only super
+  `Approved`. Deleting also sets `deletionRequestedAt` and `deletionReason`;
+  `/api/purge-accounts` deletes the account 30 days later. Managers may suspend/verify but never change roles; only super
   admins change roles.
 - Subcollections (owner only): `favorites/{productId}`, `blocked/{uid}` (`name`,
   `createdAt`; people whose products, store and reviews are hidden), `addresses/{addressId}` and

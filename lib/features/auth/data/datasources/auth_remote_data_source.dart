@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:google_sign_in/google_sign_in.dart';
@@ -59,13 +58,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final FirebaseAuth firebaseAuth;
   final FirebaseFirestore firestore;
   final GoogleSignIn googleSignIn;
-  final FirebaseStorage storage;
 
   AuthRemoteDataSourceImpl({
     required this.firebaseAuth,
     required this.firestore,
     required this.googleSignIn,
-    required this.storage,
   });
 
   UserModel _userFromDocument(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -246,90 +243,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<void> deleteAccount(String uid, String reason) async {
-    final currentUser = firebaseAuth.currentUser;
-    if (currentUser == null || currentUser.uid != uid) {
-      throw Exception('Please sign in again before deleting your account.');
-    }
-    // Firebase only deletes accounts that signed in recently. Checking first
-    // avoids wiping the user's data and then failing to delete the login.
-    final lastSignIn = currentUser.metadata.lastSignInTime;
-    if (lastSignIn == null ||
-        DateTime.now().difference(lastSignIn) > const Duration(minutes: 4)) {
-      throw Exception(
-        'For your security, sign out and sign in again, then delete your account.',
-      );
-    }
-
-    await _ensureNoActiveOrders(uid, 'delete');
-
-    final userDoc = await firestore.collection('users').doc(uid).get();
-    final userData = userDoc.data() ?? const <String, dynamic>{};
-    final role = (userData['role'] as String? ?? '').toLowerCase();
-    final roles = (userData['roles'] as List<dynamic>? ?? const [])
-        .whereType<String>()
-        .map((value) => value.toLowerCase().trim())
-        .toSet();
-
-    // Record why they left before wiping their data. This is a one-way,
-    // write-only log for the platform's own records; the account itself is
-    // still deleted immediately rather than waiting on any review.
-    try {
-      await firestore.collection('account_deletions').add({
-        'uid': uid,
-        'email': userDoc.data()?['email'] ?? currentUser.email ?? '',
-        'role': role,
-        'roles': roles.toList(),
-        'reason': reason.trim(),
-        'deletedAt': FieldValue.serverTimestamp(),
-      });
-    } catch (error) {
-      debugPrint('Could not record account-deletion reason: $error');
-    }
-
-    if (role == 'creator' || role == 'seller' || roles.contains('creator')) {
-      await _deleteQuietly(firestore.collection('creator_profiles').doc(uid));
-      await _deleteQuietly(firestore.collection('creator_verifications').doc(uid));
-      await _deleteQuietly(firestore.collection('creator_bank_accounts').doc(uid));
-      await _deleteQuery(
-        firestore.collection('products').where('creatorUid', isEqualTo: uid),
-      );
-      await _deleteQuery(
-        firestore.collection('notifications').where('creatorUid', isEqualTo: uid),
-      );
-      await _deleteStorageFolder(storage.ref('creator_profiles/$uid'));
-      await _deleteStorageFolder(storage.ref('products/$uid'));
-    }
-    await _deleteQuery(
-      firestore.collection('users').doc(uid).collection('favorites'),
-    );
-    await _deleteQuery(
-      firestore.collection('users').doc(uid).collection('addresses'),
-    );
-    await _deleteQuery(
-      firestore.collection('users').doc(uid).collection('blocked'),
-    );
-    await _deleteQuietly(firestore.collection('cart_snapshots').doc(uid));
-    await NotificationMessagingService.instance.unregister();
-    await _deleteQuery(
-      firestore.collection('users').doc(uid).collection('devices'),
-    );
-    await firestore.collection('users').doc(uid).delete();
-
-    try {
-      await currentUser.delete();
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'requires-recent-login') {
-        throw Exception(
-          'For your security, sign out and sign in again, then delete your account.',
-        );
-      }
-      throw Exception(e.message ?? 'Your account could not be deleted.');
-    }
-    try {
-      await googleSignIn.signOut();
-    } catch (_) {}
-  }
+  Future<void> deleteAccount(String uid, String reason) => _pauseAccount(
+    uid,
+    action: 'delete',
+    // /api/purge-accounts deletes the account 30 days after this.
+    extra: {
+      'deletionRequestedAt': FieldValue.serverTimestamp(),
+      'deletionReason': reason.trim(),
+    },
+  );
 
   /// Stops a delete or deactivate while the person has orders in progress,
   /// as a buyer or as a creator.
@@ -353,12 +275,19 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<void> deactivateAccount(String uid) async {
-    final currentUser = firebaseAuth.currentUser;
-    if (currentUser == null || currentUser.uid != uid) {
-      throw Exception('Please sign in again before deactivating your account.');
+  Future<void> deactivateAccount(String uid) =>
+      _pauseAccount(uid, action: 'deactivate');
+
+  /// Hides the account and signs out. [extra] is saved with it.
+  Future<void> _pauseAccount(
+    String uid, {
+    required String action,
+    Map<String, Object> extra = const {},
+  }) async {
+    if (firebaseAuth.currentUser?.uid != uid) {
+      throw Exception('Please sign in again before you $action your account.');
     }
-    await _ensureNoActiveOrders(uid, 'deactivate');
+    await _ensureNoActiveOrders(uid, action);
 
     final userReference = firestore.collection('users').doc(uid);
     final userData = (await userReference.get()).data() ?? const {};
@@ -406,12 +335,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       'isDeactivated': true,
       'deactivatedAt': FieldValue.serverTimestamp(),
       'deactivatedProductIds': pausedProductIds,
+      ...extra,
     });
     await signOut();
   }
 
-  /// Switches a deactivated account back on: clears the flag, shows the
-  /// storefront again and republishes the listings that were live before.
+  /// Switches a deactivated account, or one waiting to be deleted, back on:
+  /// clears the flags, shows the storefront again and republishes the listings that were live before.
   Future<void> _reactivate(String uid, Map<String, dynamic> userData) async {
     final pausedIds = (userData['deactivatedProductIds'] as List<dynamic>? ??
             const [])
@@ -420,6 +350,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       'isDeactivated': false,
       'deactivatedAt': FieldValue.delete(),
       'deactivatedProductIds': FieldValue.delete(),
+      'deletionRequestedAt': FieldValue.delete(),
+      'deletionReason': FieldValue.delete(),
     });
     try {
       // Only creators have a storefront; for everyone else this finds nothing.
@@ -463,22 +395,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
     } catch (error) {
       debugPrint('Account cleanup query failed: $error');
-    }
-  }
-
-  Future<void> _deleteStorageFolder(Reference folder) async {
-    try {
-      final listing = await folder.listAll();
-      for (final item in listing.items) {
-        try {
-          await item.delete();
-        } catch (_) {}
-      }
-      for (final prefix in listing.prefixes) {
-        await _deleteStorageFolder(prefix);
-      }
-    } catch (error) {
-      debugPrint('Storage cleanup skipped ${folder.fullPath}: $error');
     }
   }
 

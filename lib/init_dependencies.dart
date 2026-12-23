@@ -99,7 +99,6 @@ void _initAuth() {
       firebaseAuth: serviceLocator(),
       firestore: serviceLocator(),
       googleSignIn: serviceLocator(),
-      storage: serviceLocator(),
     ),
   );
 

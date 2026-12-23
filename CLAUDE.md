@@ -128,7 +128,7 @@ The rules are load-bearing, not advisory — deploy them alongside API changes.
 
 ## Environment variables
 
-Server (Vercel): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `PAYMENT_ALLOWED_ORIGINS`, `CRON_SECRET` (long random string; protects `/api/cart-reminders`). The service account must belong to project `madebyhands-77f87`, and allowed origins must include the deployed web origin, or ID-token verification and CORS will fail in confusing ways.
+Server (Vercel): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `PAYMENT_ALLOWED_ORIGINS`, `CRON_SECRET` (long random string; protects `/api/cart-reminders` and `/api/purge-accounts`). The service account must belong to project `madebyhands-77f87`, and allowed origins must include the deployed web origin, or ID-token verification and CORS will fail in confusing ways.
 
 Client (`--dart-define`): `PAYMENT_API_BASE_URL` (required for Android/iOS; web falls back to its own origin) and `GOOGLE_CLIENT_ID` (web Google Sign-In). The Razorpay secret never reaches the client — the public key id is returned by `/api/create-order`.
 
@@ -177,7 +177,14 @@ The cart itself stays on the device (SharedPreferences). `CartSnapshotSync` (`li
 ## Account deactivation, product drafts, reorder
 
 - Deactivate (buyer and creator): `AuthRemoteDataSourceImpl.deactivateAccount`
-  pauses the account; sign-in reactivates it (`_reactivate`). Deleting or
+  pauses the account; sign-in reactivates it (`_reactivate`).
+- Delete does the same and adds `deletionRequestedAt`. Vercel Cron calls
+  `/api/purge-accounts` daily; `server/accountPurge.js` deletes accounts 30 days
+  after the request (not while an order is open or a payout is owed) and keeps
+  a paid creator's bank and verification records until `retainUntil`, 8 years
+  after the last payout. This implements Privacy Policy 12.1 to 12.3 and
+  `web/delete-account.html`: change them together.
+- Deleting or
   deactivating an account, and deleting a product that is in an order, are
   refused while the related order is active (`OrderStatus.isActive`). The check
   runs in the app, not in Firestore rules.

@@ -65,7 +65,7 @@ class _WebAccountSettings extends StatelessWidget {
           ),
           (
             'Delete account',
-            'Permanently delete your account and profile data.',
+            'Deletes your account after 30 days.',
             'Delete',
             true,
             page._confirmAccountDeletion,

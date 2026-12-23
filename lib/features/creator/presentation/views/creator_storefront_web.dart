@@ -107,8 +107,7 @@ class _WebStorefront extends StatelessWidget {
               ),
               (
                 'Delete account',
-                'Permanently delete your creator account, pieces and studio '
-                    'data.',
+                'Deletes your studio, pieces and account after 30 days.',
                 'Delete',
                 true,
                 () => page._confirmAccountDeletion(profile),

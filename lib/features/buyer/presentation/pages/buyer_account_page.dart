@@ -89,7 +89,7 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
             SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Permanently Delete Account?',
+                'Delete your account?',
                 style: TextStyle(color: Colors.red, fontSize: 18),
               ),
             ),
@@ -102,7 +102,9 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Are you sure you want to permanently delete your buyer account? Your saved addresses, favorite items, and account details will be immediately and permanently deleted. This action cannot be undone.',
+                'Your account is hidden and you are signed out now. After 30 days it is deleted for good, with your addresses, wishlist and details. If you also sell here, your studio and products go too.\n\n'
+                'Changed your mind? Sign in again within 30 days and everything comes back.\n\n'
+                'We keep order and payment records for as long as the law asks.',
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -133,7 +135,7 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Permanently Delete'),
+            child: const Text('Delete account'),
           ),
         ],
       ),
@@ -306,7 +308,7 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
                   style: TextStyle(color: Colors.red),
                 ),
                 subtitle: const Text(
-                  'Permanently delete your account and profile data.',
+                  'Deletes your account after 30 days.',
                 ),
                 onTap: _confirmAccountDeletion,
               ),

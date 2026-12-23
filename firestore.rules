@@ -97,8 +97,13 @@ service cloud.firestore {
           resource.data.role in ['buyer', 'creator', 'seller'] &&
           changedKeys().hasOnly([
             'name', 'phone', 'email', 'updatedAt', 'role', 'roles',
-            'isDeactivated', 'deactivatedAt', 'deactivatedProductIds'
+            'isDeactivated', 'deactivatedAt', 'deactivatedProductIds',
+            'deletionRequestedAt', 'deletionReason'
           ]) &&
+          // Asking for deletion starts the 30 days now; they cannot be skipped.
+          (!('deletionRequestedAt' in changedKeys()) ||
+            !('deletionRequestedAt' in request.resource.data) ||
+            request.resource.data.deletionRequestedAt == request.time) &&
           request.resource.data.role in ['buyer', 'creator'] &&
           request.resource.data.get('roles', []).hasOnly(['buyer', 'creator']) &&
           request.resource.data.get('roles', []).hasAll([

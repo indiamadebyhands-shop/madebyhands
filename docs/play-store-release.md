@@ -39,8 +39,8 @@ On Windows, `tool\release_android.ps1` does it all (it also writes
 powershell -ExecutionPolicy Bypass -File tool\release_android.ps1
 ```
 
-Anywhere else: `flutter build appbundle --release`. The build needs Java 17 or
-21; choose it with `flutter config --jdk-dir "<folder>"`.
+Anywhere else: `flutter build appbundle --release`. The build needs Java 21
+(17 and 25 both fail); choose it with `flutter config --jdk-dir "<folder>"`.
 
 The bundle is `build/app/outputs/bundle/release/app-release.aab`. The payment
 API address defaults to `https://www.madebyhands.shop`, so no `--dart-define`
@@ -54,9 +54,9 @@ the number after `+` must increase each time.
   `/api/track-visit` exist (the service account already used for payments is
   enough; it also needs the *Firebase Cloud Messaging API (V1)* enabled in the
   Google Cloud project — it is on by default for new projects).
-- Set `CRON_SECRET` in Vercel (any long random text) so the daily cart reminder
-  at `/api/cart-reminders` can run, and deploy `firebase deploy --only
-  firestore:rules` for the new `cart_snapshots` rules.
+- Set `CRON_SECRET` in Vercel (any long random text) and redeploy. The daily
+  jobs need it: cart reminders, and deleting accounts 30 days after their
+  owners asked.
 - Switch Razorpay to live keys in Vercel when you are ready to take real money.
 
 ## 5. Play Console

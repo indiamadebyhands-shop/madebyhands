@@ -146,7 +146,7 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
           icon: Icons.delete_forever_outlined,
           title: 'Delete account',
           subtitle:
-              'Permanently delete your creator account, products and studio data',
+              'Deletes your studio, products and account after 30 days',
           badgeColor: Colors.red,
           onTap: () => _confirmAccountDeletion(profile),
         ),
@@ -328,7 +328,7 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
             SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Permanently Delete Account?',
+                'Delete your account?',
                 style: TextStyle(color: Colors.red, fontSize: 18),
               ),
             ),
@@ -341,9 +341,9 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Your studio profile, products, payout details and notifications will be permanently deleted. '
-                'You cannot delete while an order is still in progress. This cannot be undone.\n\n'
-                'For security you may be asked to sign in again before deleting.',
+                'Your studio and products are hidden and you are signed out now. After 30 days your account is deleted for good, with your studio, products and photos. If you also buy here, that side goes too.\n\n'
+                'Changed your mind? Sign in again within 30 days and everything comes back.\n\n'
+                'You cannot delete while an order is still in progress. We keep order, tax and payout records for as long as the law asks.',
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -374,7 +374,7 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Permanently Delete'),
+            child: const Text('Delete account'),
           ),
         ],
       ),

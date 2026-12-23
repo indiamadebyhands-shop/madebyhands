@@ -1,27 +1,10 @@
-const crypto = require('node:crypto');
 const { getFirebaseAdmin } = require('../server/auth');
 const { runCartReminders } = require('../server/cartReminders');
+const { requireCron } = require('../server/cron');
 
-function sameSecret(given, expected) {
-  const a = Buffer.from(String(given));
-  const b = Buffer.from(String(expected));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-/**
- * GET /api/cart-reminders
- *
- * Called once a day by Vercel Cron (see vercel.json). Vercel sends
- * `Authorization: Bearer <CRON_SECRET>`; without the CRON_SECRET environment
- * variable the endpoint stays closed, so nobody else can trigger pushes.
- */
+/** GET /api/cart-reminders, called once a day by Vercel Cron. */
 module.exports = async (req, res) => {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return res.status(503).json({ error: 'CRON_SECRET is not set' });
-  const header = String(req.headers.authorization || '');
-  if (!header.startsWith('Bearer ') || !sameSecret(header.slice(7), secret)) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+  if (!requireCron(req, res)) return undefined;
   try {
     const admin = getFirebaseAdmin();
     const result = await runCartReminders({ admin, firestore: admin.firestore() });

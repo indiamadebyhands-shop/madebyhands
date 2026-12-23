@@ -124,6 +124,7 @@ recorded in the admin panel; the app does not transfer money.
 | `/api/send-push` | Sends one push notification |
 | `/api/broadcast-push` | Sends an admin announcement to every phone |
 | `/api/cart-reminders` | Daily cart reminder, called by Vercel Cron |
+| `/api/purge-accounts` | Deletes accounts 30 days after their owners asked, called daily by Vercel Cron |
 | `/api/suspend-user` | Disables or re-enables an account (admins) |
 | `/api/address-lookup` | Fills in city and state from a PIN code or location |
 | `/api/track-visit` | Counts visitors, with no personal data |
@@ -178,7 +179,7 @@ firebase deploy --only storage
 | `RAZORPAY_KEY_SECRET` | Razorpay API Key Secret (never sent to the client) |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Service account for project `madebyhands-77f87` |
 | `PAYMENT_ALLOWED_ORIGINS` | Comma-separated list of web origins allowed to call the API |
-| `CRON_SECRET` | Any long random string. Vercel Cron sends it to `/api/cart-reminders` (daily cart reminder push); without it that endpoint stays closed |
+| `CRON_SECRET` | Any long random string. Vercel Cron sends it to `/api/cart-reminders` and `/api/purge-accounts`; without it both stay closed |
 
 **Client build (`--dart-define`):**
 

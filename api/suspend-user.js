@@ -24,7 +24,7 @@ const ADMIN_ROLES = ['admin', 'manager', 'super_admin'];
  * This is deliberately a different code path from account deletion
  * (auth_remote_data_source.dart's deleteAccount): suspension disables the
  * existing account and keeps its data so it can be reinstated, while
- * deletion permanently removes the Auth user and Firestore data outright.
+ * deletion removes the account for good after 30 days (server/accountPurge.js).
  */
 module.exports = async (req, res) => {
   if (applyCors(req, res)) return;

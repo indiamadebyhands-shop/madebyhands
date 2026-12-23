@@ -50,5 +50,7 @@ void main() {
     final page = File('web/delete-account.html').readAsStringSync();
     expect(page, contains('mailto:contact@madebyhands.shop'));
     expect(page, contains('href="/privacy"'));
+    // Privacy Policy 12.1 and server/accountPurge.js.
+    expect(page, contains('after 30 days'));
   });
 }

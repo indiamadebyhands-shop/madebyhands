@@ -218,7 +218,7 @@ const _buyerGuide = <GuideSection>[
     GuideTopic('Take a break or leave', [
       'Open Account, then "Account settings".',
       '"Deactivate Account" pauses your account. Sign in again to switch it back on.',
-      '"Delete Account" removes your account for good and cannot be undone.',
+      '"Delete Account" hides your account and deletes it after 30 days. Sign in again before then to keep it.',
     ], note: 'You cannot do either while an order is in progress.'),
   ]),
 ];
@@ -401,7 +401,7 @@ const _creatorGuide = <GuideSection>[
     ]),
     GuideTopic('Take a break or leave', [
       '"Deactivate account" in Profile hides your studio and products. Sign in again to bring them back.',
-      '"Delete account" removes your studio and products for good and cannot be undone.',
+      '"Delete account" hides your studio and deletes everything after 30 days. Sign in again before then to keep it.',
     ], note: 'You cannot do either while an order is in progress.'),
   ]),
 ];
