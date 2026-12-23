@@ -152,38 +152,108 @@ class ProductDraft {
   );
 }
 
-class ProductDraftStore {
-  static String _key(String uid) => 'product_draft_$uid';
+/// A [ProductDraft] on the device, with what tells it apart from the others.
+class SavedProductDraft {
+  final String id;
+  final DateTime savedAt;
+  final ProductDraft draft;
 
-  static Future<void> save(String uid, ProductDraft draft) async {
-    final preferences = await SharedPreferences.getInstance();
-    if (draft.isEmpty) {
-      await preferences.remove(_key(uid));
-      return;
-    }
-    await preferences.setString(_key(uid), jsonEncode(draft.toJson()));
-  }
+  const SavedProductDraft({
+    required this.id,
+    required this.savedAt,
+    required this.draft,
+  });
 
-  static Future<ProductDraft?> load(String uid) async {
-    final preferences = await SharedPreferences.getInstance();
-    final encoded = preferences.getString(_key(uid));
-    if (encoded == null || encoded.isEmpty) return null;
-    try {
-      final draft = ProductDraft.fromJson(
-        jsonDecode(encoded) as Map<String, dynamic>,
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'savedAt': savedAt.millisecondsSinceEpoch,
+    'draft': draft.toJson(),
+  };
+
+  factory SavedProductDraft.fromJson(Map<String, dynamic> json) =>
+      SavedProductDraft(
+        id: json['id'] as String,
+        savedAt: DateTime.fromMillisecondsSinceEpoch(json['savedAt'] as int),
+        draft: ProductDraft.fromJson(json['draft'] as Map<String, dynamic>),
       );
-      return draft.isEmpty ? null : draft;
+}
+
+/// The unfinished products of each creator, newest first.
+class ProductDraftStore {
+  /// The oldest drafts beyond this many are dropped.
+  static const maxDrafts = 10;
+
+  static String _key(String uid) => 'product_drafts_$uid';
+
+  /// Earlier versions of the app kept a single draft here.
+  static String _oldKey(String uid) => 'product_draft_$uid';
+
+  static Future<List<SavedProductDraft>> load(String uid) async =>
+      _read(await SharedPreferences.getInstance(), uid);
+
+  static List<SavedProductDraft> _read(
+    SharedPreferences preferences,
+    String uid,
+  ) {
+    final drafts = <SavedProductDraft>[];
+    try {
+      final saved = preferences.getString(_key(uid));
+      if (saved != null) {
+        drafts.addAll(
+          (jsonDecode(saved) as List).map(
+            (json) => SavedProductDraft.fromJson(json as Map<String, dynamic>),
+          ),
+        );
+      }
+      final old = preferences.getString(_oldKey(uid));
+      if (old != null) {
+        drafts.add(
+          SavedProductDraft(
+            id: 'old',
+            savedAt: DateTime.now(),
+            draft: ProductDraft.fromJson(
+              jsonDecode(old) as Map<String, dynamic>,
+            ),
+          ),
+        );
+      }
     } on FormatException {
-      await clear(uid);
-      return null;
+      // Damaged: carry on with what could be read.
     } on TypeError {
-      await clear(uid);
-      return null;
+      // Same.
     }
+    return drafts..removeWhere((saved) => saved.draft.isEmpty);
   }
 
-  static Future<void> clear(String uid) async {
+  /// Adds or replaces draft [id]. An empty draft is removed instead.
+  static Future<void> save(String uid, String id, ProductDraft draft) async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(_key(uid));
+    final others = _read(preferences, uid)..removeWhere((d) => d.id == id);
+    await _write(preferences, uid, [
+      if (!draft.isEmpty)
+        SavedProductDraft(id: id, savedAt: DateTime.now(), draft: draft),
+      ...others,
+    ]);
   }
+
+  static Future<void> remove(String uid, String id) async {
+    final preferences = await SharedPreferences.getInstance();
+    await _write(
+      preferences,
+      uid,
+      _read(preferences, uid)..removeWhere((d) => d.id == id),
+    );
+  }
+
+  static Future<void> _write(
+    SharedPreferences preferences,
+    String uid,
+    List<SavedProductDraft> drafts,
+  ) => Future.wait([
+    preferences.setString(
+      _key(uid),
+      jsonEncode([for (final d in drafts.take(maxDrafts)) d.toJson()]),
+    ),
+    preferences.remove(_oldKey(uid)),
+  ]);
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
@@ -52,6 +53,15 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
     text: widget.page.user.phone,
   );
   bool _busy = false;
+  late (String, String) _saved;
+
+  (String, String) get _details => (_name.text.trim(), _phone.text.trim());
+
+  @override
+  void initState() {
+    super.initState();
+    _saved = _details;
+  }
 
   @override
   void dispose() {
@@ -71,6 +81,7 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
     if (!mounted) return;
     setState(() => _busy = false);
     result.fold((failure) => _message(failure.message), (user) {
+      _saved = _details;
       widget.page.onProfileUpdated(user);
       _message('Profile updated.');
     });
@@ -225,8 +236,11 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
   );
 
   @override
-  Widget build(BuildContext context) =>
-      isWebPage(context) ? _WebAccountSettings(page: this) : _appLayout();
+  Widget build(BuildContext context) => DiscardGuard(
+    hasChanges: () => _details != _saved,
+    isBusy: () => _busy,
+    child: isWebPage(context) ? _WebAccountSettings(page: this) : _appLayout(),
+  );
 
   Widget _appLayout() => Scaffold(
     appBar: AppBar(
@@ -307,9 +321,7 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
                   'Delete Account',
                   style: TextStyle(color: Colors.red),
                 ),
-                subtitle: const Text(
-                  'Deletes your account after 30 days.',
-                ),
+                subtitle: const Text('Deletes your account after 30 days.'),
                 onTap: _confirmAccountDeletion,
               ),
             ),

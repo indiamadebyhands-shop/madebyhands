@@ -25,6 +25,7 @@ const defaultSystemUiOverlayStyle = SystemUiOverlayStyle(
   systemNavigationBarColor: Color(0xFFFCF0DE),
   systemNavigationBarDividerColor: Colors.transparent,
   systemNavigationBarIconBrightness: Brightness.dark,
+  systemNavigationBarContrastEnforced: false,
 );
 
 const pinkArchSystemUiOverlayStyle = SystemUiOverlayStyle(
@@ -34,6 +35,7 @@ const pinkArchSystemUiOverlayStyle = SystemUiOverlayStyle(
   systemNavigationBarColor: Color(0xFFFCF0DE),
   systemNavigationBarDividerColor: Colors.transparent,
   systemNavigationBarIconBrightness: Brightness.dark,
+  systemNavigationBarContrastEnforced: false,
 );
 
 class AppTheme {

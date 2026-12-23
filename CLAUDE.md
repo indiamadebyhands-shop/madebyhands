@@ -188,8 +188,15 @@ The cart itself stays on the device (SharedPreferences). `CartSnapshotSync` (`li
   deactivating an account, and deleting a product that is in an order, are
   refused while the related order is active (`OrderStatus.isActive`). The check
   runs in the app, not in Firestore rules.
-- A new product's form is saved on the device (`ProductDraftStore`) and restored
-  when the creator opens Add product again; it is cleared once the product is
-  sent for review.
+- A new product's form is saved on the device as a draft (`ProductDraftStore`,
+  up to 10 per creator). Add product then asks which draft to finish or whether
+  to start another (`showProductDraftPicker`); a draft is removed once the
+  product is sent for review.
+- Forms that can lose typed text are wrapped in `DiscardGuard`
+  (`lib/core/widgets/discard_guard.dart`), which asks before leaving. Sheets
+  that use it need `enableDrag: false`, since dragging skips the question.
+- Android draws the app behind its navigation bar. `SystemBarPadding`
+  (`MaterialApp.builder` in `main.dart`) keeps every page, sheet and dialog above
+  it, so do not add bottom padding for it anywhere else.
 - Reorder (`ReorderPlan`) puts a past order's still-available items back in the
   cart; notification taps and "View cart" go through `buyerTapRequests`.

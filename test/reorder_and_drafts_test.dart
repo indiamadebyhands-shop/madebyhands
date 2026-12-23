@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:madebyhands/features/buyer/domain/entities/buyer_order.dart';
@@ -164,10 +166,9 @@ void main() {
           ),
         ],
       );
-      await ProductDraftStore.save('c1', draft);
-      final loaded = await ProductDraftStore.load('c1');
-      expect(loaded, isNotNull);
-      expect(loaded!.name, 'Clay Vase');
+      await ProductDraftStore.save('c1', 'a', draft);
+      final loaded = (await ProductDraftStore.load('c1')).single.draft;
+      expect(loaded.name, 'Clay Vase');
       expect(loaded.categories, ['Pottery']);
       expect(loaded.isPrinted, isTrue);
       expect(loaded.isFramed, isNull);
@@ -175,24 +176,53 @@ void main() {
       expect(loaded.customizations.single.options, ['Red', 'Blue']);
     });
 
-    test('drafts are kept per creator and can be cleared', () async {
-      await ProductDraftStore.save('c1', const ProductDraft(name: 'One'));
-      expect(await ProductDraftStore.load('c2'), isNull);
-      await ProductDraftStore.clear('c1');
-      expect(await ProductDraftStore.load('c1'), isNull);
+    test('drafts are kept per creator and can be removed', () async {
+      await ProductDraftStore.save('c1', 'a', const ProductDraft(name: 'One'));
+      expect(await ProductDraftStore.load('c2'), isEmpty);
+      await ProductDraftStore.remove('c1', 'a');
+      expect(await ProductDraftStore.load('c1'), isEmpty);
+    });
+
+    test('several drafts are kept, the latest first', () async {
+      await ProductDraftStore.save('c1', 'a', const ProductDraft(name: 'One'));
+      await ProductDraftStore.save('c1', 'b', const ProductDraft(name: 'Two'));
+      await ProductDraftStore.save('c1', 'a', const ProductDraft(name: 'Uno'));
+      final drafts = await ProductDraftStore.load('c1');
+      expect(drafts.map((d) => d.draft.name), ['Uno', 'Two']);
+      for (var i = 0; i < 12; i++) {
+        await ProductDraftStore.save('c1', '$i', ProductDraft(name: '$i'));
+      }
+      expect(
+        await ProductDraftStore.load('c1'),
+        hasLength(ProductDraftStore.maxDrafts),
+      );
     });
 
     test('a blank form is not kept', () async {
-      await ProductDraftStore.save('c1', const ProductDraft(name: 'One'));
-      await ProductDraftStore.save('c1', const ProductDraft(name: '  '));
-      expect(await ProductDraftStore.load('c1'), isNull);
+      await ProductDraftStore.save('c1', 'a', const ProductDraft(name: 'One'));
+      await ProductDraftStore.save('c1', 'a', const ProductDraft(name: '  '));
+      expect(await ProductDraftStore.load('c1'), isEmpty);
     });
 
-    test('a damaged draft is ignored', () async {
+    test('a draft from an earlier version is carried over', () async {
       SharedPreferences.setMockInitialValues({
-        'product_draft_c1': '{not json',
+        'product_draft_c1': jsonEncode(const ProductDraft(name: 'Old').toJson()),
       });
-      expect(await ProductDraftStore.load('c1'), isNull);
+      final old = (await ProductDraftStore.load('c1')).single;
+      expect(old.draft.name, 'Old');
+      await ProductDraftStore.save('c1', 'b', const ProductDraft(name: 'New'));
+      final drafts = await ProductDraftStore.load('c1');
+      expect(drafts.map((d) => d.draft.name), ['New', 'Old']);
+      await ProductDraftStore.remove('c1', old.id);
+      expect(await ProductDraftStore.load('c1'), hasLength(1));
+    });
+
+    test('damaged drafts are ignored', () async {
+      SharedPreferences.setMockInitialValues({
+        'product_drafts_c1': '{not json',
+        'product_draft_c1': '[1]',
+      });
+      expect(await ProductDraftStore.load('c1'), isEmpty);
     });
   });
 }

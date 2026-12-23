@@ -5,6 +5,7 @@ import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:madebyhands/core/services/notification_routing.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/features/buyer/domain/reorder_plan.dart';
 import 'package:madebyhands/core/constants/share_links.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
@@ -147,7 +148,10 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
       : WebRoute<void>(name: name, builder: builder);
 
   late final WebNav _webNav = WebNav(
-    home: () => _navigator.popUntil((route) => route.isFirst),
+    home: () => DiscardGuard.leave(
+      context,
+      () => _navigator.popUntil((route) => route.isFirst),
+    ),
     shop: ({category, query}) => _openWeb(
       'shop',
       WebShopPage(

@@ -40,8 +40,13 @@ the Data safety answers before they are submitted.
 
 - Icon: `icon-512.png`
 - Feature graphic: `feature-graphic-1024x500.png`
-- Phone screenshots: `screenshot-1-home.png`, `screenshot-2-categories.png`.
-  Add 2 to 6 more with real products: shop, product, a maker's store, cart.
+- Phone screenshots, in this order: `phone-1-home.png` to
+  `phone-7-studio-earnings.png`
+- 7-inch and 10-inch tablet screenshots: `tablet-1-home.png` to
+  `tablet-4-studio-orders.png` (the same four for both)
+
+The screens are the real app filled with sample products, makers and orders.
+Replace them with real listings once there are enough.
 
 ## Store settings
 

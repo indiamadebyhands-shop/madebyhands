@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter/services.dart';
 import 'package:madebyhands/core/constants/share_links.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product_review.dart';
@@ -896,126 +897,142 @@ class _ProductReviewsSection extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      // Dragging it away would skip the question about unsaved changes.
+      enableDrag: false,
       builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            4,
-            24,
-            MediaQuery.viewInsetsOf(context).bottom + 24,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                BuyerHeading(
-                  existing == null ? 'Write a review' : 'Edit your review',
-                  size: 19,
-                ),
-                const SizedBox(height: 6),
-                const Row(
-                  children: [
-                    Icon(Icons.verified, size: 16),
-                    SizedBox(width: 5),
-                    Text(
-                      'Verified purchase',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: BuyerColors.maroon,
-                        fontWeight: FontWeight.w700,
+        builder: (context, setSheetState) => DiscardGuard(
+          hasChanges: () =>
+              selectedRating != (existing?.rating ?? 0) ||
+              reviewText.trim() != (existing?.comment ?? ''),
+          isBusy: () => isSaving,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              12,
+              24,
+              MediaQuery.viewInsetsOf(context).bottom + 24,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: BuyerHeading(
+                          existing == null
+                              ? 'Write a review'
+                              : 'Edit your review',
+                          size: 19,
+                        ),
                       ),
+                      const SheetCloseButton(),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Row(
+                    children: [
+                      Icon(Icons.verified, size: 16),
+                      SizedBox(width: 5),
+                      Text(
+                        'Verified purchase',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: BuyerColors.maroon,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: List.generate(5, (index) {
+                      final value = index + 1;
+                      return IconButton(
+                        tooltip: '$value stars',
+                        onPressed: isSaving
+                            ? null
+                            : () => setSheetState(() => selectedRating = value),
+                        icon: Icon(
+                          value <= selectedRating
+                              ? Icons.star_rounded
+                              : Icons.star_border_rounded,
+                          color: BuyerColors.star,
+                        ),
+                      );
+                    }),
+                  ),
+                  TextFormField(
+                    initialValue: reviewText,
+                    onChanged: (value) => reviewText = value,
+                    enabled: !isSaving,
+                    minLines: 3,
+                    maxLines: 5,
+                    maxLength: 1000,
+                    decoration: const InputDecoration(
+                      labelText: 'Your review',
+                      hintText: 'What did you like about this product?',
+                      alignLabelWithHint: true,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: List.generate(5, (index) {
-                    final value = index + 1;
-                    return IconButton(
-                      tooltip: '$value stars',
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
                       onPressed: isSaving
                           ? null
-                          : () => setSheetState(() => selectedRating = value),
-                      icon: Icon(
-                        value <= selectedRating
-                            ? Icons.star_rounded
-                            : Icons.star_border_rounded,
-                        color: BuyerColors.star,
-                      ),
-                    );
-                  }),
-                ),
-                TextFormField(
-                  initialValue: reviewText,
-                  onChanged: (value) => reviewText = value,
-                  enabled: !isSaving,
-                  minLines: 3,
-                  maxLines: 5,
-                  maxLength: 1000,
-                  decoration: const InputDecoration(
-                    labelText: 'Your review',
-                    hintText: 'What did you like about this product?',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: isSaving
-                        ? null
-                        : () async {
-                            final comment = reviewText.trim();
-                            if (selectedRating == 0 || comment.length < 3) {
-                              messenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Select a rating and write at least 3 characters.',
+                          : () async {
+                              final comment = reviewText.trim();
+                              if (selectedRating == 0 || comment.length < 3) {
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Select a rating and write at least 3 characters.',
+                                    ),
                                   ),
-                                ),
-                              );
-                              return;
-                            }
-                            setSheetState(() => isSaving = true);
-                            try {
-                              await repository.submitProductReview(
-                                buyerId: buyerId,
-                                buyerName: buyerName,
-                                productId: product.id,
-                                rating: selectedRating,
-                                comment: comment,
-                              );
-                              if (sheetContext.mounted) {
-                                Navigator.of(sheetContext).pop();
+                                );
+                                return;
                               }
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    existing == null
-                                        ? 'Review submitted'
-                                        : 'Review updated',
+                              setSheetState(() => isSaving = true);
+                              try {
+                                await repository.submitProductReview(
+                                  buyerId: buyerId,
+                                  buyerName: buyerName,
+                                  productId: product.id,
+                                  rating: selectedRating,
+                                  comment: comment,
+                                );
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      existing == null
+                                          ? 'Review submitted'
+                                          : 'Review updated',
+                                    ),
                                   ),
-                                ),
-                              );
-                            } catch (error) {
-                              if (sheetContext.mounted) {
-                                setSheetState(() => isSaving = false);
+                                );
+                              } catch (error) {
+                                if (sheetContext.mounted) {
+                                  setSheetState(() => isSaving = false);
+                                }
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Could not save review: ${_messageFor(error)}',
+                                    ),
+                                  ),
+                                );
                               }
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Could not save review: ${_messageFor(error)}',
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                    child: Text(isSaving ? 'Saving…' : 'Submit review'),
+                            },
+                      child: Text(isSaving ? 'Saving…' : 'Submit review'),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

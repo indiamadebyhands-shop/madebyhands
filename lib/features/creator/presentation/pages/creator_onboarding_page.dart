@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:madebyhands/core/constants/image_upload.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:madebyhands/features/auth/presentation/widgets/account_switch_confirmation.dart';
@@ -98,7 +100,8 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
   late final List<String> _initialPortfolioUrls;
   late final List<String> _initialExhibitionPictureUrls;
 
-  bool _isChangesSaved = false;
+  Timer? _draftTimer;
+  bool _isLaunched = false;
 
   void _onFieldChanged() {
     if (mounted) setState(() {});
@@ -155,17 +158,31 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
       _socialLinks
         ..clear()
         ..addAll(draft.socialLinks);
-      _profileImage = draft.profileImagePath == null
-          ? null
-          : File(draft.profileImagePath!);
+      _profileImage = _existingFiles([?draft.profileImagePath]).firstOrNull;
       _portfolioImages
         ..clear()
-        ..addAll(draft.portfolioImagePaths.map(File.new));
+        ..addAll(_existingFiles(draft.portfolioImagePaths));
       _exhibitionImages
         ..clear()
-        ..addAll(draft.exhibitionImagePaths.map(File.new));
+        ..addAll(_existingFiles(draft.exhibitionImagePaths));
     });
   }
+
+  /// Keeps an unfinished first-time setup a moment after the last change.
+  void _scheduleDraftSave() {
+    if (widget.existingProfile != null || _isLaunched) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 800), () {
+      if (mounted && _hasUnsavedChanges) {
+        _saveDraft().catchError((Object _) {});
+      }
+    });
+  }
+
+  /// Photos picked earlier only come back if the files are still there.
+  static List<File> _existingFiles(Iterable<String> paths) => kIsWeb
+      ? const []
+      : paths.map(File.new).where((file) => file.existsSync()).toList();
 
   Future<void> _saveDraft() => CreatorOnboardingDraftStore.save(
     widget.user.uid,
@@ -207,77 +224,6 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
     }
 
     return false;
-  }
-
-  Future<bool?> _showDiscardChangesDialog() {
-    return showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: const Color(0xFFFAF6EE),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Discard changes?',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF8B261D),
-            fontSize: 20,
-          ),
-        ),
-        content: const Text(
-          'You haven\'t saved your changes',
-          style: TextStyle(color: Color(0xFF2A1810), fontSize: 14),
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(dialogCtx, false),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF8B261D)),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                  ),
-                  child: const Text(
-                    'Cancel',
-                    style: TextStyle(
-                      color: Color(0xFF8B261D),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(dialogCtx, true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF8B261D),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                  ),
-                  child: const Text(
-                    'Discard',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _switchBackToBuyer() async {
@@ -325,6 +271,7 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
 
   @override
   void dispose() {
+    _draftTimer?.cancel();
     _nameController.removeListener(_onFieldChanged);
     _bioController.removeListener(_onFieldChanged);
     _locationController.removeListener(_onFieldChanged);
@@ -613,165 +560,170 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
   Widget build(BuildContext context) {
     final isEditMode = widget.existingProfile != null;
 
-    return PopScope(
-      canPop: !_hasUnsavedChanges || _isChangesSaved,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        final navigator = Navigator.of(context);
-        final shouldDiscard = await _showDiscardChangesDialog();
-        if (shouldDiscard == true && mounted) {
-          navigator.pop();
-        }
-      },
-      child: BuyerBackground(
-        child: Scaffold(
+    // First-time setup is the app's only page, so there is nothing to go back
+    // to: what was typed is kept as a draft instead.
+    _scheduleDraftSave();
+    final page = _page(context, isEditMode);
+    if (!isEditMode) return page;
+    return DiscardGuard(
+      hasChanges: () => _hasUnsavedChanges,
+      isBusy: () => context.read<CreatorBloc>().state.isRunning(
+        CreatorAction.saveProfile,
+      ),
+      child: page,
+    );
+  }
+
+  Widget _page(BuildContext context, bool isEditMode) {
+    return BuyerBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
           backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            title: Text(
-              isEditMode ? 'Edit Creator Profile' : 'Creator Onboarding',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF8B261D),
-              ),
+          elevation: 0,
+          title: Text(
+            isEditMode ? 'Edit Creator Profile' : 'Creator Onboarding',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF8B261D),
             ),
-            iconTheme: const IconThemeData(color: Color(0xFF8B261D)),
-            actions: [
-              BlocBuilder<CreatorBloc, CreatorState>(
-                buildWhen: (previous, current) =>
-                    previous.isRunning(CreatorAction.saveProfile) !=
-                    current.isRunning(CreatorAction.saveProfile),
-                builder: (context, state) {
-                  final saving = state.isRunning(CreatorAction.saveProfile);
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 12.0),
-                    child: Center(
-                      child: FilledButton(
-                        onPressed: saving ? null : _submit,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF8B261D),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                        ),
-                        child: saving
-                            ? const SizedBox(
-                                height: 16,
-                                width: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : Text(
-                                isEditMode ? 'Save' : 'Launch',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
-                              ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              if (!isEditMode && widget.user.hasBuyerRole)
-                IconButton(
-                  tooltip: 'Switch back to buyer',
-                  onPressed: _switchBackToBuyer,
-                  icon: const Icon(
-                    Icons.swap_horiz_rounded,
-                    color: Color(0xFF8B261D),
-                  ),
-                ),
-              if (!isEditMode)
-                IconButton(
-                  onPressed: () =>
-                      context.read<AuthBloc>().add(AuthLogoutRequested()),
-                  icon: const Icon(Icons.logout, color: Color(0xFF8B261D)),
-                ),
-            ],
           ),
-          body: BlocConsumer<CreatorBloc, CreatorState>(
-            listenWhen: (previous, current) =>
-                previous.actionId != current.actionId &&
-                current.action == CreatorAction.saveProfile &&
-                current.actionStatus != CreatorActionStatus.inProgress,
-            listener: (context, state) {
-              final messenger = ScaffoldMessenger.of(context);
-              if (state.actionStatus == CreatorActionStatus.failure) {
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      state.actionMessage ?? 'Could not save your profile.',
+          iconTheme: const IconThemeData(color: Color(0xFF8B261D)),
+          actions: [
+            BlocBuilder<CreatorBloc, CreatorState>(
+              buildWhen: (previous, current) =>
+                  previous.isRunning(CreatorAction.saveProfile) !=
+                  current.isRunning(CreatorAction.saveProfile),
+              builder: (context, state) {
+                final saving = state.isRunning(CreatorAction.saveProfile);
+                return Padding(
+                  padding: const EdgeInsets.only(right: 12.0),
+                  child: Center(
+                    child: FilledButton(
+                      onPressed: saving ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF8B261D),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                      child: saving
+                          ? const SizedBox(
+                              height: 16,
+                              width: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              isEditMode ? 'Save' : 'Launch',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
                     ),
                   ),
                 );
-                return;
-              }
-              _isChangesSaved = true;
-              if (!isEditMode) {
-                CreatorOnboardingDraftStore.clear(widget.user.uid);
-                CreatorProfileCompletionStore.save(
-                  widget.user.uid,
-                  isCompleted: true,
-                );
-              }
+              },
+            ),
+            if (!isEditMode && widget.user.hasBuyerRole)
+              IconButton(
+                tooltip: 'Switch back to buyer',
+                onPressed: _switchBackToBuyer,
+                icon: const Icon(
+                  Icons.swap_horiz_rounded,
+                  color: Color(0xFF8B261D),
+                ),
+              ),
+            if (!isEditMode)
+              IconButton(
+                onPressed: () =>
+                    context.read<AuthBloc>().add(AuthLogoutRequested()),
+                icon: const Icon(Icons.logout, color: Color(0xFF8B261D)),
+              ),
+          ],
+        ),
+        body: BlocConsumer<CreatorBloc, CreatorState>(
+          listenWhen: (previous, current) =>
+              previous.actionId != current.actionId &&
+              current.action == CreatorAction.saveProfile &&
+              current.actionStatus != CreatorActionStatus.inProgress,
+          listener: (context, state) {
+            final messenger = ScaffoldMessenger.of(context);
+            if (state.actionStatus == CreatorActionStatus.failure) {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text(
-                    isEditMode ? 'Profile updated.' : 'Welcome to MadeByHands!',
+                    state.actionMessage ?? 'Could not save your profile.',
                   ),
                 ),
               );
-              if (isEditMode) Navigator.pop(context);
-            },
-            buildWhen: (previous, current) =>
-                previous.isRunning(CreatorAction.saveProfile) !=
-                current.isRunning(CreatorAction.saveProfile),
-            builder: (context, state) {
-              final saving = state.isRunning(CreatorAction.saveProfile);
-              return AbsorbPointer(
-                absorbing: saving,
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    24.0,
-                    16.0,
-                    24.0,
-                    MediaQuery.of(context).viewInsets.bottom + 24.0,
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _OnboardingHeader(isEditMode: isEditMode),
-                        const SizedBox(height: 30),
-                        _buildProfileImagePicker(),
-                        const SizedBox(height: 30),
-                        _buildFormFields(),
-                        const SizedBox(height: 30),
-                        _buildExhibitionPicturesSection(),
-                        const SizedBox(height: 30),
-                        _buildSocialLinksSection(),
-                        const SizedBox(height: 30),
-                        _buildPortfolioSection(),
-                        const SizedBox(height: 30),
-                      ],
-                    ),
+              return;
+            }
+            _isLaunched = true;
+            _draftTimer?.cancel();
+            if (!isEditMode) {
+              CreatorOnboardingDraftStore.clear(widget.user.uid);
+              CreatorProfileCompletionStore.save(
+                widget.user.uid,
+                isCompleted: true,
+              );
+            }
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  isEditMode ? 'Profile updated.' : 'Welcome to MadeByHands!',
+                ),
+              ),
+            );
+            if (isEditMode) Navigator.pop(context);
+          },
+          buildWhen: (previous, current) =>
+              previous.isRunning(CreatorAction.saveProfile) !=
+              current.isRunning(CreatorAction.saveProfile),
+          builder: (context, state) {
+            final saving = state.isRunning(CreatorAction.saveProfile);
+            return AbsorbPointer(
+              absorbing: saving,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  24.0,
+                  16.0,
+                  24.0,
+                  MediaQuery.of(context).viewInsets.bottom + 24.0,
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _OnboardingHeader(isEditMode: isEditMode),
+                      const SizedBox(height: 30),
+                      _buildProfileImagePicker(),
+                      const SizedBox(height: 30),
+                      _buildFormFields(),
+                      const SizedBox(height: 30),
+                      _buildExhibitionPicturesSection(),
+                      const SizedBox(height: 30),
+                      _buildSocialLinksSection(),
+                      const SizedBox(height: 30),
+                      _buildPortfolioSection(),
+                      const SizedBox(height: 30),
+                    ],
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );

@@ -7,6 +7,7 @@ import 'package:madebyhands/core/constants/couriers.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:madebyhands/core/services/invoice_pdf_service.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_order.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
@@ -711,9 +712,13 @@ class _OrderDetailSheet extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Color(0xFF8B261D)),
                           foregroundColor: const Color(0xFF8B261D),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         icon: const Icon(Icons.receipt_long, size: 18),
-                        label: const Text('Buyer Invoice'),
+                        label: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Buyer Invoice', maxLines: 1),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -723,9 +728,13 @@ class _OrderDetailSheet extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Color(0xFF8B261D)),
                           foregroundColor: const Color(0xFF8B261D),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         icon: const Icon(Icons.picture_as_pdf, size: 18),
-                        label: const Text('Seller Invoice'),
+                        label: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Seller Invoice', maxLines: 1),
+                        ),
                       ),
                     ),
                   ],
@@ -765,10 +774,14 @@ class _OrderDetailSheet extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF8B261D),
                         ),
-                        child: Text(
-                          OrderStatus.isDelivered(nextStatus)
-                              ? 'Mark as delivered'
-                              : 'Mark as $nextStatus',
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            OrderStatus.isDelivered(nextStatus)
+                                ? 'Mark as delivered'
+                                : 'Mark as $nextStatus',
+                            maxLines: 1,
+                          ),
                         ),
                       ),
                     ),
@@ -917,7 +930,12 @@ class _OrderDetailSheet extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
-          return AlertDialog(
+          return DiscardGuard(
+            hasChanges: () =>
+                photos.isNotEmpty ||
+                consignmentController.text.trim() !=
+                    (order.consignmentNumber ?? ''),
+            child: AlertDialog(
             backgroundColor: const Color(0xFFFAF6EE),
             scrollable: true,
             shape: RoundedRectangleBorder(
@@ -1074,6 +1092,7 @@ class _OrderDetailSheet extends StatelessWidget {
                 child: const Text('Confirm & Move to In-Transit'),
               ),
             ],
+          ),
           );
         },
       ),

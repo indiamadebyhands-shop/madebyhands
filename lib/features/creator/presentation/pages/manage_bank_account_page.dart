@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_bank_account.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
@@ -52,6 +53,22 @@ class _ManageBankAccountPageState extends State<ManageBankAccountPage> {
     _load();
   }
 
+  /// The form as it was loaded; null until then.
+  String? _savedForm;
+
+  String get _formContents => [
+    _accountHolderController,
+    _accountNumberController,
+    _confirmAccountNumberController,
+    _bankNameController,
+    _branchNameController,
+    _ifscCodeController,
+    _upiIdController,
+    _panNumberController,
+  ].map((controller) => controller.text.trim()).followedBy([
+    _accountType,
+  ]).join('\n');
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -67,6 +84,7 @@ class _ManageBankAccountPageState extends State<ManageBankAccountPage> {
         (failure) => _loadError = failure.message,
         (bankDetail) {
           if (bankDetail != null) _prefillData(bankDetail);
+          _savedForm = _formContents;
         },
       );
     });
@@ -122,7 +140,12 @@ class _ManageBankAccountPageState extends State<ManageBankAccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BuyerBackground(
+    return DiscardGuard(
+      hasChanges: () => _savedForm != null && _formContents != _savedForm,
+      isBusy: () => context.read<CreatorBloc>().state.isRunning(
+        CreatorAction.saveBankAccount,
+      ),
+      child: BuyerBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -446,6 +469,7 @@ class _ManageBankAccountPageState extends State<ManageBankAccountPage> {
           );
         },
       ),
+    ),
     ),
   );
 }

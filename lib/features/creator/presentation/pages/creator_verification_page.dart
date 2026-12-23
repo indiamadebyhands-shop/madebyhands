@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -40,8 +41,22 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
     _creatorNameController = TextEditingController(text: widget.profile.name);
     _businessNameController = TextEditingController(text: widget.profile.businessName);
     _addressController = TextEditingController(text: widget.profile.address);
+    _savedForm = _formContents;
     _loadPreviousSubmission();
   }
+
+  late String _savedForm;
+
+  String get _formContents => [
+    _creatorNameController,
+    _businessNameController,
+    _addressController,
+  ].map((controller) => controller.text.trim()).join('\n');
+
+  bool get _hasChanges =>
+      _latestPhotoFile != null ||
+      _idCardFile != null ||
+      _formContents != _savedForm;
 
   Future<void> _loadPreviousSubmission() async {
     try {
@@ -50,6 +65,7 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
       );
       final documents = result.getRight().toNullable();
       if (!mounted || documents == null) return;
+      final untouched = _formContents == _savedForm;
       setState(() {
         if (_businessNameController.text.trim().isEmpty) {
           _businessNameController.text = documents.businessName;
@@ -60,6 +76,7 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
         if (documents.latestPhotoUrl.isNotEmpty) _existingPhotoUrl = documents.latestPhotoUrl;
         if (documents.idCardUrl.isNotEmpty) _existingIdCardUrl = documents.idCardUrl;
       });
+      if (untouched) _savedForm = _formContents;
     } catch (_) {}
   }
 
@@ -147,7 +164,12 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
         idCardUrl: _existingIdCardUrl,
       );
     }
-    return Scaffold(
+    return DiscardGuard(
+      hasChanges: () => _hasChanges,
+      isBusy: () => context.read<CreatorBloc>().state.isRunning(
+        CreatorAction.submitVerification,
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
         title: const Text('Get verified', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -330,6 +352,7 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
           );
         },
       )),
+    ),
     );
   }
 }

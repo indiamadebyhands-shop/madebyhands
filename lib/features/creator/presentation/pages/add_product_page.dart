@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:madebyhands/core/constants/product_categories.dart';
 import 'package:madebyhands/core/constants/image_upload.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_product.dart';
@@ -18,6 +20,7 @@ import 'package:madebyhands/features/creator/presentation/models/product_draft.d
 import 'package:madebyhands/features/creator/presentation/pages/manage_bank_account_page.dart';
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:madebyhands/features/guide/presentation/first_time_tip.dart';
+import 'package:madebyhands/features/creator/presentation/widgets/product_draft_picker.dart';
 import 'package:madebyhands/features/creator/presentation/widgets/shipping_time_field.dart';
 import 'package:madebyhands/features/web/web_shell.dart';
 
@@ -109,6 +112,17 @@ class _AddProductPageState extends State<AddProductPage> {
   // closing, does not lose the creator's work.
   Timer? _draftTimer;
   bool _draftFinished = false;
+  String _draftId = DateTime.now().microsecondsSinceEpoch.toString();
+
+  /// The form as the product was when editing started.
+  late final String _savedForm;
+
+  /// Everything the form holds, to tell whether anything was changed.
+  String get _formContents => jsonEncode([
+    _collectDraft().toJson(),
+    _existingImageUrls,
+    [for (final c in _customizationList) c.existingImageUrls],
+  ]);
 
   ProductDraft _collectDraft() => ProductDraft(
     name: _nameController.text,
@@ -152,7 +166,11 @@ class _AddProductPageState extends State<AddProductPage> {
     if (_isEditing || _draftFinished) return;
     _draftTimer?.cancel();
     try {
-      await ProductDraftStore.save(widget.profile.uid, _collectDraft());
+      await ProductDraftStore.save(
+        widget.profile.uid,
+        _draftId,
+        _collectDraft(),
+      );
     } catch (error) {
       debugPrint('Could not save the product draft: $error');
     }
@@ -160,7 +178,7 @@ class _AddProductPageState extends State<AddProductPage> {
 
   Future<void> _discardDraft() async {
     _draftTimer?.cancel();
-    await ProductDraftStore.clear(widget.profile.uid);
+    await ProductDraftStore.remove(widget.profile.uid, _draftId);
   }
 
   /// Photos picked earlier only come back if the files are still on the device.
@@ -168,9 +186,29 @@ class _AddProductPageState extends State<AddProductPage> {
       ? const []
       : paths.map(File.new).where((file) => file.existsSync()).toList();
 
-  Future<void> _restoreDraft() async {
-    final draft = await ProductDraftStore.load(widget.profile.uid);
-    if (draft == null || !mounted) return;
+  /// With unfinished products on the device, asks whether to carry on with one
+  /// of them or start a new one.
+  Future<void> _offerDrafts() async {
+    final drafts = await ProductDraftStore.load(widget.profile.uid);
+    if (drafts.isEmpty || !mounted) return;
+    final choice = await showProductDraftPicker(
+      context,
+      uid: widget.profile.uid,
+      drafts: drafts,
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case null:
+        Navigator.pop(context);
+      case NewProductChoice():
+        break;
+      case EditDraftChoice(:final saved):
+        _draftId = saved.id;
+        _fillFrom(saved.draft);
+    }
+  }
+
+  void _fillFrom(ProductDraft draft) {
     setState(() {
       _nameController.text = draft.name;
       _descriptionController.text = draft.description;
@@ -219,44 +257,15 @@ class _AddProductPageState extends State<AddProductPage> {
         _customizationList.add(controllers);
       }
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Your unfinished product was restored.'),
-        duration: const Duration(seconds: 6),
-        action: SnackBarAction(
-          label: 'Start over',
-          onPressed: () async {
-            await _discardDraft();
-            if (!mounted) return;
-            setState(_resetForm);
-          },
+    if (_imageFiles.length < draft.imagePaths.length) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Some photos are no longer on this device. Please add them again.',
+          ),
         ),
-      ),
-    );
-  }
-
-  void _resetForm() {
-    _nameController.clear();
-    _descriptionController.clear();
-    _priceController.clear();
-    _stockController.clear();
-    _materialsController.clear();
-    _lengthController.clear();
-    _widthController.clear();
-    _heightController.clear();
-    _weightValueController.clear();
-    _shippingController.clear();
-    _dimensionUnit = _dimensionUnits.first;
-    _weightUnit = _weightUnits.first;
-    _selectedCategories.clear();
-    _isFramed = null;
-    _isPrinted = null;
-    _isCustomizable = false;
-    _imageFiles.clear();
-    for (final c in _customizationList) {
-      c.dispose();
+      );
     }
-    _customizationList.clear();
   }
 
   @override
@@ -265,7 +274,7 @@ class _AddProductPageState extends State<AddProductPage> {
     final p = widget.initialProduct;
     if (p == null) {
       _checkPayoutDetails();
-      _restoreDraft();
+      _offerDrafts();
     }
     _nameController = TextEditingController(text: p?.name);
     _descriptionController = TextEditingController(text: p?.description);
@@ -326,6 +335,7 @@ class _AddProductPageState extends State<AddProductPage> {
         _customizationList.add(controllers);
       }
     }
+    if (p != null) _savedForm = _formContents;
     // Always refetch (not just when empty) so a category the admin added or
     // deleted since the last time this bloc loaded is reflected here too —
     // the admin categories collection is the single source of truth.
@@ -549,6 +559,17 @@ class _AddProductPageState extends State<AddProductPage> {
   @override
   Widget build(BuildContext context) {
     _scheduleDraftSave();
+    if (!_isEditing) return _form(context);
+    return DiscardGuard(
+      hasChanges: () => _formContents != _savedForm,
+      isBusy: () => context.read<CreatorBloc>().state.isRunning(
+        CreatorAction.saveProduct,
+      ),
+      child: _form(context),
+    );
+  }
+
+  Widget _form(BuildContext context) {
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         // Going back keeps what was typed, unless the product was just sent.
@@ -647,7 +668,7 @@ class _AddProductPageState extends State<AddProductPage> {
                     text:
                         'Clear photos in daylight and an honest description sell best. '
                         'Our team checks each product before buyers see it. '
-                        'If you leave halfway, a new product is saved and comes back next time.',
+                        'If you leave halfway, a new product is kept as a draft you can finish later.',
                   ),
                   if (_payoutDetailsMissing) ...[
                     _buildPayoutWarning(),

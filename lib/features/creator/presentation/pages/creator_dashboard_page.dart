@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:madebyhands/core/widgets/page_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_notification.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
@@ -110,18 +111,10 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
   /// The same tour for the website, where the tabs have other names.
   late final List<TourStop> _webTour = [
     _tour[0],
-    TourStop(
-      'Listings',
-      _tour[1].text,
-      target: _webTabKeys[1],
-    ),
+    TourStop('Listings', _tour[1].text, target: _webTabKeys[1]),
     TourStop('Orders', _tour[2].text, target: _webTabKeys[2]),
     TourStop('Earnings', _tour[3].text, target: _webTabKeys[3]),
-    TourStop(
-      'Storefront',
-      _tour[4].text,
-      target: _webTabKeys[5],
-    ),
+    TourStop('Storefront', _tour[4].text, target: _webTabKeys[5]),
     TourStop('Notifications', _tour[5].text, target: _bellKey),
     TourStop(
       'Stuck?',
@@ -230,7 +223,10 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
     if (mounted && !useWebDesign(context)) setState(() {});
   }
 
-  void _openTab(int index) {
+  void _openTab(int index) =>
+      DiscardGuard.leave(context, () => _showTab(index));
+
+  void _showTab(int index) {
     _navigator.popUntil((route) => route.isFirst);
     _webTab.value = index;
     // Where the app would be, should the window become narrow.
@@ -244,7 +240,11 @@ class _CreatorDashboardPageState extends State<CreatorDashboardPage> {
 
   void _switchToBuyer() {
     final profile = context.read<CreatorBloc>().state.profile;
-    if (profile != null) switchCreatorToBuyer(context, widget.user, profile);
+    if (profile == null) return;
+    DiscardGuard.leave(
+      context,
+      () => switchCreatorToBuyer(context, widget.user, profile),
+    );
   }
 
   void _openStorefront() {

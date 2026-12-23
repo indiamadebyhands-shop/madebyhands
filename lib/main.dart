@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:madebyhands/core/widgets/app_scroll_behavior.dart';
+import 'package:madebyhands/core/widgets/system_bar_padding.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/core/services/notification_messaging_service.dart';
@@ -79,6 +80,7 @@ class _MyAppState extends State<MyApp> {
       scrollBehavior: const AppScrollBehavior(),
       scaffoldMessengerKey: _messengerKey,
       navigatorKey: _navigatorKey,
+      builder: (_, child) => SystemBarPadding(child: child!),
       home: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthActionFailed) _showError(state.message);

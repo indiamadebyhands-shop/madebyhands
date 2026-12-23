@@ -3,6 +3,7 @@ import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:flutter/services.dart';
 import 'package:madebyhands/core/constants/indian_states.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/core/services/address_lookup_service.dart';
 import 'package:madebyhands/features/buyer/domain/entities/saved_address.dart';
 import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.dart';
@@ -23,7 +24,8 @@ Future<SavedAddress?> showSavedAddressForm(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  showDragHandle: true,
+  // Dragging it away would skip the question about unsaved changes.
+  enableDrag: false,
   builder: (_) => _AddressForm(address: existing, lookupService: lookupService),
 );
 
@@ -337,6 +339,21 @@ class _AddressFormState extends State<_AddressForm> {
   bool _locating = false;
   String? _locationMessage;
 
+  late final String _savedForm;
+
+  String get _formContents => [
+    for (final field in [_label, _name, _phone, _line, _city, _postalCode])
+      field.text.trim(),
+    _state,
+    _isDefault,
+  ].join('\n');
+
+  @override
+  void initState() {
+    super.initState();
+    _savedForm = _formContents;
+  }
+
   static final _addressLineChars = RegExp(r'[^a-zA-Z0-9\s,./#-]');
   static final _cityChars = RegExp(r'[^a-zA-Z\s]');
 
@@ -470,171 +487,192 @@ class _AddressFormState extends State<_AddressForm> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        MediaQuery.viewInsetsOf(context).bottom + 20,
-      ),
-      child: Form(
-        key: _formKey,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            BuyerHeading(
-              widget.address == null ? 'Add address' : 'Edit address',
-              size: 21,
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _locating ? null : _useCurrentLocation,
-              icon: _locating
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.my_location, size: 18),
-              label: Text(
-                _locating
-                    ? 'Finding your location…'
-                    : 'Use my current location',
+    return DiscardGuard(
+      hasChanges: () => _formContents != _savedForm,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          MediaQuery.viewInsetsOf(context).bottom + 20,
+        ),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: BuyerHeading(
+                      widget.address == null ? 'Add address' : 'Edit address',
+                      size: 21,
+                    ),
+                  ),
+                  const SheetCloseButton(),
+                ],
               ),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(44),
-              ),
-            ),
-            if (_locationMessage != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  _locationMessage!,
-                  style: const TextStyle(fontSize: 12, color: BuyerColors.body),
-                ),
-              ),
-            const SizedBox(height: 16),
-            _field(
-              _label,
-              'Label (Home, Work)',
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]')),
-                LengthLimitingTextInputFormatter(20),
-              ],
-            ),
-            _field(
-              _name,
-              'Recipient name',
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.-]')),
-                LengthLimitingTextInputFormatter(50),
-              ],
-            ),
-            _field(
-              _phone,
-              'Phone number',
-              keyboardType: TextInputType.phone,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(10),
-              ],
-              validator: (v) {
-                final digits = v?.replaceAll(RegExp(r'\D'), '') ?? '';
-                if (digits.isEmpty) return 'Required';
-                if (digits.length != 10) {
-                  return 'Must be a 10-digit mobile number';
-                }
-                return null;
-              },
-            ),
-            _field(
-              _line,
-              'Address line',
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                  RegExp(r'[a-zA-Z0-9\s,./#-]'),
-                ),
-                LengthLimitingTextInputFormatter(150),
-              ],
-            ),
-            _field(
-              _postalCode,
-              'Postal code',
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(6),
-              ],
-              onChanged: _onPostalCodeChanged,
-              helperText: _pinMessage ?? 'City and state fill in from the PIN',
-              suffixIcon: _lookingUpPin
-                  ? const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: SizedBox(
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _locating ? null : _useCurrentLocation,
+                icon: _locating
+                    ? const SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : null,
-              validator: (v) {
-                final digits = v?.replaceAll(RegExp(r'\D'), '') ?? '';
-                if (digits.isEmpty) return 'Required';
-                if (digits.length != 6) return 'Must be a 6-digit postal code';
-                return null;
-              },
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _field(
-                    _city,
-                    'City',
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]')),
-                      LengthLimitingTextInputFormatter(40),
-                    ],
-                  ),
+                      )
+                    : const Icon(Icons.my_location, size: 18),
+                label: Text(
+                  _locating
+                      ? 'Finding your location…'
+                      : 'Use my current location',
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: DropdownButtonFormField<String>(
-                      // Rebuilt when a lookup picks the state.
-                      key: ValueKey(_state),
-                      initialValue: _state,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'State'),
-                      items: kIndianStatesAndUnionTerritories
-                          .map(
-                            (name) => DropdownMenuItem(
-                              value: name,
-                              child: Text(
-                                name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) => setState(() => _state = value),
-                      validator: (value) =>
-                          value == null || value.isEmpty ? 'Required' : null,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                ),
+              ),
+              if (_locationMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    _locationMessage!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: BuyerColors.body,
                     ),
                   ),
                 ),
-              ],
-            ),
-            SwitchListTile(
-              contentPadding: const EdgeInsets.only(left: 4),
-              title: const Text('Make this my default address'),
-              value: _isDefault,
-              onChanged: (value) => setState(() => _isDefault = value),
-            ),
-            const SizedBox(height: 8),
-            FilledButton(onPressed: _submit, child: const Text('Save address')),
-          ],
+              const SizedBox(height: 16),
+              _field(
+                _label,
+                'Label (Home, Work)',
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]')),
+                  LengthLimitingTextInputFormatter(20),
+                ],
+              ),
+              _field(
+                _name,
+                'Recipient name',
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.-]')),
+                  LengthLimitingTextInputFormatter(50),
+                ],
+              ),
+              _field(
+                _phone,
+                'Phone number',
+                keyboardType: TextInputType.phone,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(10),
+                ],
+                validator: (v) {
+                  final digits = v?.replaceAll(RegExp(r'\D'), '') ?? '';
+                  if (digits.isEmpty) return 'Required';
+                  if (digits.length != 10) {
+                    return 'Must be a 10-digit mobile number';
+                  }
+                  return null;
+                },
+              ),
+              _field(
+                _line,
+                'Address line',
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(
+                    RegExp(r'[a-zA-Z0-9\s,./#-]'),
+                  ),
+                  LengthLimitingTextInputFormatter(150),
+                ],
+              ),
+              _field(
+                _postalCode,
+                'Postal code',
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                onChanged: _onPostalCodeChanged,
+                helperText:
+                    _pinMessage ?? 'City and state fill in from the PIN',
+                suffixIcon: _lookingUpPin
+                    ? const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : null,
+                validator: (v) {
+                  final digits = v?.replaceAll(RegExp(r'\D'), '') ?? '';
+                  if (digits.isEmpty) return 'Required';
+                  if (digits.length != 6) {
+                    return 'Must be a 6-digit postal code';
+                  }
+                  return null;
+                },
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _field(
+                      _city,
+                      'City',
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-Z\s]'),
+                        ),
+                        LengthLimitingTextInputFormatter(40),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: DropdownButtonFormField<String>(
+                        // Rebuilt when a lookup picks the state.
+                        key: ValueKey(_state),
+                        initialValue: _state,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'State'),
+                        items: kIndianStatesAndUnionTerritories
+                            .map(
+                              (name) => DropdownMenuItem(
+                                value: name,
+                                child: Text(
+                                  name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) => setState(() => _state = value),
+                        validator: (value) =>
+                            value == null || value.isEmpty ? 'Required' : null,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.only(left: 4),
+                title: const Text('Make this my default address'),
+                value: _isDefault,
+                onChanged: (value) => setState(() => _isDefault = value),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _submit,
+                child: const Text('Save address'),
+              ),
+            ],
+          ),
         ),
       ),
     );

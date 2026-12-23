@@ -114,6 +114,9 @@ Use one dated section per workday so the three role-based branches can be merged
 - Report a review, product or creator, block people, and a Reports section for admins.
 - Public pages `/privacy` and `/delete-account`; "Who we are" added to the terms.
 - Privacy Policy 1.0 (client's document, effective 23 December 2026) for buyers and creators, and on `/privacy`.
+- Add product offers unfinished drafts or a new product; several drafts are kept. Forms ask before unsaved edits are lost.
+- Fixed: Android's navigation bar covered the bottom of pages and popups.
+- Fixed: going back during first-time creator setup could leave a blank screen; what was typed is now kept.
 - Fixed notifications: actions on the website now push to phones; buyers get a push when an order is placed or rejected; a new order no longer says "accepted"; admins hear about new orders, failed refunds and edited products; creators hear about warnings and reinstatement; announcements keep arriving after signing in again.
 - Fixed: admin announcements now also appear in everyone's in-app notifications, not only as a push.
 - Fixed: older accounts without a `roles` field were refused when deleting or deactivating, and a refused delete left a creator's products hidden.

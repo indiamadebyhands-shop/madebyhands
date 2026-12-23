@@ -93,6 +93,7 @@ class WelcomeScreen extends StatelessWidget {
         statusBarBrightness: Brightness.light,
         systemNavigationBarColor: cream,
         systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
       ),
       child: Scaffold(
         backgroundColor: cream,

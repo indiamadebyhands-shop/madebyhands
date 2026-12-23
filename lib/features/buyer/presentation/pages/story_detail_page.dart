@@ -27,6 +27,7 @@ class StoryDetailPage extends StatelessWidget {
         statusBarBrightness: Brightness.dark,
         systemNavigationBarColor: Color(0xFFFAF6EE),
         systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFFAF6EE),

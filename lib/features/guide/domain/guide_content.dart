@@ -277,7 +277,7 @@ const _creatorGuide = <GuideSection>[
         'Tap "Submit for review".',
       ],
       note:
-          'If you go back before finishing, your work is saved on this phone and comes back when you open "Add product" again. Tap "Start over" for an empty form.',
+          'If you go back before finishing, your work is kept as a draft on this phone. Open "Add product" again to finish it or to start another product.',
     ),
     GuideTopic('Offer customisation', [
       'In the product form, choose "Yes" under "Is this product customizable?".',

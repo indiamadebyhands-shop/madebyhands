@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:madebyhands/core/constants/support_contact.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
+import 'package:madebyhands/core/widgets/discard_guard.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/support/domain/entities/support_ticket.dart';
 import 'package:madebyhands/features/support/domain/repositories/support_repository.dart';
@@ -438,53 +439,56 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
     final formKey = GlobalKey<FormState>();
     final submitted = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Raise a support ticket'),
-        content: SingleChildScrollView(
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  onChanged: (value) => subject = value,
-                  maxLength: 80,
-                  decoration: const InputDecoration(labelText: 'Subject'),
-                  validator: (value) => (value?.trim().isEmpty ?? true)
-                      ? 'Enter a subject.'
-                      : null,
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  onChanged: (value) => message = value,
-                  minLines: 3,
-                  maxLines: 5,
-                  maxLength: 1000,
-                  decoration: const InputDecoration(
-                    labelText: 'Describe the issue',
+      builder: (dialogContext) => DiscardGuard(
+        hasChanges: () => '$subject$message'.trim().isNotEmpty,
+        child: AlertDialog(
+          title: const Text('Raise a support ticket'),
+          content: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    onChanged: (value) => subject = value,
+                    maxLength: 80,
+                    decoration: const InputDecoration(labelText: 'Subject'),
+                    validator: (value) => (value?.trim().isEmpty ?? true)
+                        ? 'Enter a subject.'
+                        : null,
                   ),
-                  validator: (value) => (value?.trim().isEmpty ?? true)
-                      ? 'Describe the issue.'
-                      : null,
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    onChanged: (value) => message = value,
+                    minLines: 3,
+                    maxLines: 5,
+                    maxLength: 1000,
+                    decoration: const InputDecoration(
+                      labelText: 'Describe the issue',
+                    ),
+                    validator: (value) => (value?.trim().isEmpty ?? true)
+                        ? 'Describe the issue.'
+                        : null,
+                  ),
+                ],
+              ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(dialogContext, true);
+                }
+              },
+              child: const Text('Submit'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(dialogContext, true);
-              }
-            },
-            child: const Text('Submit'),
-          ),
-        ],
       ),
     );
     if (submitted != true || !mounted) return;
