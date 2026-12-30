@@ -23,7 +23,7 @@ android {
     // Google Play needs new apps to target Android 16 (API 36) or newer, even
     // when an older Flutter would pick a lower number.
     compileSdk = maxOf(flutter.compileSdkVersion, 36)
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true

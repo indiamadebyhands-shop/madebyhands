@@ -52,8 +52,9 @@ Future<void> initDependencies() async {
   serviceLocator.registerLazySingleton(() => FirebaseStorage.instance);
   serviceLocator.registerLazySingleton(
     () => GoogleSignIn(
-      // Only the web build needs an explicit OAuth client id.
       clientId: _googleClientId.isEmpty ? null : _googleClientId,
+      serverClientId:
+          '745060405583-3j3p7s0bk4t6g73292un6jtfq15tvh80.apps.googleusercontent.com',
     ),
   );
 

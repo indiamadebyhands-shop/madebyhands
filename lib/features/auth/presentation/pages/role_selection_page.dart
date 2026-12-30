@@ -23,6 +23,19 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
   final _phone = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.tempUser.phone.isNotEmpty) {
+      final digits = widget.tempUser.phone.replaceAll(RegExp(r'\D'), '');
+      if (digits.length >= 10) {
+        _phone.text = digits.substring(digits.length - 10);
+      } else {
+        _phone.text = digits;
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _phone.dispose();
     super.dispose();

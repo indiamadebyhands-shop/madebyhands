@@ -25,6 +25,14 @@ final class AuthSignUpWithRoleRequested extends AuthEvent {
   });
 }
 
+final class AuthRoleSelectionRequested extends AuthEvent {
+  final UserEntity user;
+  const AuthRoleSelectionRequested(this.user);
+
+  @override
+  List<Object> get props => [user];
+}
+
 final class AuthIsUserLoggedIn extends AuthEvent {}
 
 final class AuthDeleteAccountRequested extends AuthEvent {

@@ -16,6 +16,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       super(AuthLoading()) {
     on<AuthGoogleSignInRequested>(_onGoogleSignInRequested);
     on<AuthSignUpWithRoleRequested>(_onSignUpWithRoleRequested);
+    on<AuthRoleSelectionRequested>(_onRoleSelectionRequested);
     on<AuthIsUserLoggedIn>(_onIsUserLoggedIn);
     on<AuthDeleteAccountRequested>(_onDeleteAccountRequested);
     on<AuthDeactivateAccountRequested>(_onDeactivateAccountRequested);
@@ -110,5 +111,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     await _authRepository.signOut();
     emit(AuthInitial());
+  }
+
+  void _onRoleSelectionRequested(
+    AuthRoleSelectionRequested event,
+    Emitter<AuthState> emit,
+  ) {
+    emit(AuthNeedsRoleSelection(event.user));
   }
 }

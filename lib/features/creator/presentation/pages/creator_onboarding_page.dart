@@ -269,6 +269,20 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
     );
   }
 
+  Future<void> _handleBack() async {
+    if (widget.existingProfile == null) {
+      try {
+        await _saveDraft();
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      context.read<AuthBloc>().add(AuthRoleSelectionRequested(widget.user));
+    }
+  }
+
   @override
   void dispose() {
     _draftTimer?.cancel();
@@ -581,6 +595,14 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
+          leading: IconButton(
+            tooltip: 'Back',
+            onPressed: _handleBack,
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Color(0xFF8B261D),
+            ),
+          ),
           title: Text(
             isEditMode ? 'Edit Creator Profile' : 'Creator Onboarding',
             style: const TextStyle(

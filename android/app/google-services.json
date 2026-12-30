@@ -75,11 +75,51 @@
       },
       "oauth_client": [
         {
+          "client_id": "745060405583-685j3ibhp1re0hn8futeh1m84bkspu0a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "shop.madebyhands.app",
+            "certificate_hash": "005ce9cb42361fbf50d7fcd816ae4a44d8038020"
+          }
+        },
+        {
+          "client_id": "745060405583-8v3g72rgpbfo08sre54pif5in5t717e2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "shop.madebyhands.app",
+            "certificate_hash": "9f9f3356b56509c94cfc4dcdf2cd51308a37dbc2"
+          }
+        },
+        {
+          "client_id": "745060405583-e1bivubklc8rl2v3j68is4rrnij511m9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "shop.madebyhands.app",
+            "certificate_hash": "facb2e569c1f128da34b8e62a1e3baae87ced595"
+          }
+        },
+        {
+          "client_id": "745060405583-g1cpcpju2o8d6d7j1nv6jgna8usvasfo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "shop.madebyhands.app",
+            "certificate_hash": "6f23c955e4e4fcafea704fbfeab8a93a82c94f37"
+          }
+        },
+        {
           "client_id": "745060405583-p9arjl2oippgr61ik61o0hl8gck59q2j.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "shop.madebyhands.app",
             "certificate_hash": "214befb3bea9208d8766a8e4c939891b2a7584b1"
+          }
+        },
+        {
+          "client_id": "745060405583-rncp3adp5ha1bno09vo29ig1814qj00v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "shop.madebyhands.app",
+            "certificate_hash": "299ad17bb582ec2cab55e60c5fddb21a3375b4a3"
           }
         },
         {
