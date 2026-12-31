@@ -92,6 +92,7 @@ Future<ProductFilter?> showProductFilterSheet(
   required List<String> categories,
 }) => showModalBottomSheet<ProductFilter>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   builder: (_) => _FilterSheet(initial: filter, categories: categories),
@@ -209,7 +210,12 @@ class _FilterSheetState extends State<_FilterSheet> {
             ),
             const Divider(height: 1),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                20 + MediaQuery.paddingOf(context).bottom,
+              ),
               child: Row(
                 children: [
                   TextButton(

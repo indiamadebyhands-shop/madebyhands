@@ -79,6 +79,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.googleSignInCalls, 2);
     }
+
+    expect(find.text('Test sign-in stopped.'), findsNothing);
   });
 
   testWidgets('landing stays usable on a phone-sized screen', (tester) async {

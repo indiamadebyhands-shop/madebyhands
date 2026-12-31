@@ -75,6 +75,45 @@ void main() {
     expect(find.text('Yes create'), findsOneWidget);
   });
 
+  testWidgets('account sheet opens above navigation from a nested tab', (
+    tester,
+  ) async {
+    const navKey = ValueKey('bottom-navigation');
+    bool? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: const SizedBox(key: navKey, height: 80),
+          body: Navigator(
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (context) => TextButton(
+                onPressed: () async {
+                  result = await confirmAccountSwitch(
+                    context,
+                    targetSide: 'creator',
+                  );
+                },
+                child: const Text('Open account sheet'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open account sheet'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(find.byType(BottomSheet)).bottom,
+      tester.getRect(find.byKey(navKey)).bottom,
+    );
+    await tester.tap(find.text('Creator account'));
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
+    expect(find.text('Open account sheet'), findsOneWidget);
+  });
+
   testWidgets('panel color is applied to the account chooser', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 690));
     addTearDown(() => tester.binding.setSurfaceSize(null));

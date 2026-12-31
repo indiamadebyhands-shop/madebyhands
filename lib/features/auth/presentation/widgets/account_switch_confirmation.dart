@@ -100,6 +100,7 @@ Future<bool?> _showAccountChooser(
 
   return showModalBottomSheet<bool>(
     context: context,
+    useRootNavigator: true,
     useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: const Color(0xFFFFF8EE),

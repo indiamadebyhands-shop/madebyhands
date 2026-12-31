@@ -9,13 +9,17 @@ void openCreatorOrder(
   if (!isWebPage(context)) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: const Color(0xFFFAF6EE),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
       ),
-      builder: (_) => _OrderDetailSheet(order: order, profile: profile),
+      builder: (_) => SafeArea(
+        top: false,
+        child: _OrderDetailSheet(order: order, profile: profile),
+      ),
     );
     return;
   }
