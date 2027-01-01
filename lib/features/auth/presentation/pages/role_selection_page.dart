@@ -184,7 +184,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
 
                   Center(
                     child: Text(
-                      'Need to switch later? Contact support from your account.',
+                      ' ',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.montserrat(
                         fontSize: 12,

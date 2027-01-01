@@ -163,7 +163,7 @@ class _AddProductPageState extends State<AddProductPage> {
   }
 
   Future<void> _saveDraftNow() async {
-    if (_isEditing || _draftFinished) return;
+    if (_draftFinished) return;
     _draftTimer?.cancel();
     try {
       await ProductDraftStore.save(
@@ -556,6 +556,127 @@ class _AddProductPageState extends State<AddProductPage> {
     );
   }
 
+  void _handleBack(BuildContext context) {
+    if (_draftFinished) {
+      Navigator.pop(context);
+    } else {
+      _showExitConfirmationDialog(context);
+    }
+  }
+
+  Future<void> _handleSaveDraftButton() async {
+    await _saveDraftNow();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Draft saved successfully.'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _showExitConfirmationDialog(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) => Dialog(
+        backgroundColor: AppColors.background,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Save Draft?',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF8B261D),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, color: Color(0xFF8B261D)),
+                    onPressed: () => Navigator.pop(dialogCtx, 'cancel'),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    tooltip: 'Close',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Do you want to save your product details as a draft before exiting?',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.mutedText,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(dialogCtx, 'save'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF8B261D),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                ),
+                child: const Text(
+                  'Save Draft & Exit',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: () => Navigator.pop(dialogCtx, 'exit'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF8B261D),
+                  side: const BorderSide(color: Color(0xFF8B261D)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                ),
+                child: const Text(
+                  'Exit Without Saving',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (result == 'save') {
+      await _saveDraftNow();
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Draft saved successfully.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      nav.pop();
+    } else if (result == 'exit') {
+      if (!_isEditing) {
+        await _discardDraft();
+      }
+      if (!mounted) return;
+      nav.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     _scheduleDraftSave();
@@ -571,19 +692,10 @@ class _AddProductPageState extends State<AddProductPage> {
 
   Widget _form(BuildContext context) {
     return PopScope(
+      canPop: _draftFinished,
       onPopInvokedWithResult: (didPop, _) {
-        // Going back keeps what was typed, unless the product was just sent.
-        if (!didPop || _isEditing || _draftFinished) return;
-        final draft = _collectDraft();
-        if (draft.isEmpty) return;
-        _saveDraftNow();
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Draft saved. Open Add product to carry on where you left off.',
-            ),
-          ),
-        );
+        if (didPop) return;
+        _showExitConfirmationDialog(context);
       },
       child: BuyerBackground(
       child: Scaffold(
@@ -591,6 +703,10 @@ class _AddProductPageState extends State<AddProductPage> {
         appBar: isWebPage(context) ? null : AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () => _handleBack(context),
+          ),
           title: Text(
             _isEditing ? 'Edit product' : 'Add new product',
             style: const TextStyle(
@@ -599,6 +715,26 @@ class _AddProductPageState extends State<AddProductPage> {
             ),
           ),
           iconTheme: const IconThemeData(color: Color(0xFF8B261D)),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8.0),
+              child: TextButton.icon(
+                onPressed: _handleSaveDraftButton,
+                icon: const Icon(
+                  Icons.bookmark_border_rounded,
+                  size: 18,
+                  color: Color(0xFF8B261D),
+                ),
+                label: const Text(
+                  'Save Draft',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF8B261D),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       body: BlocConsumer<CreatorBloc, CreatorState>(
         listenWhen: (previous, current) =>
