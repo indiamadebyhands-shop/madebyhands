@@ -113,6 +113,7 @@ class _AddProductPageState extends State<AddProductPage> {
   Timer? _draftTimer;
   bool _draftFinished = false;
   String _draftId = DateTime.now().microsecondsSinceEpoch.toString();
+  ProductDraft? _lastExplicitlySavedDraft;
 
   /// The form as the product was when editing started.
   late final String _savedForm;
@@ -155,21 +156,18 @@ class _AddProductPageState extends State<AddProductPage> {
     ],
   );
 
-  /// Saves the draft a moment after the last change.
-  void _scheduleDraftSave() {
-    if (_isEditing || _draftFinished) return;
-    _draftTimer?.cancel();
-    _draftTimer = Timer(const Duration(milliseconds: 800), _saveDraftNow);
-  }
+  void _scheduleDraftSave() {}
 
   Future<void> _saveDraftNow() async {
     if (_draftFinished) return;
     _draftTimer?.cancel();
+    final draft = _collectDraft();
+    _lastExplicitlySavedDraft = draft;
     try {
       await ProductDraftStore.save(
         widget.profile.uid,
         _draftId,
-        _collectDraft(),
+        draft,
       );
     } catch (error) {
       debugPrint('Could not save the product draft: $error');
@@ -204,6 +202,7 @@ class _AddProductPageState extends State<AddProductPage> {
         break;
       case EditDraftChoice(:final saved):
         _draftId = saved.id;
+        _lastExplicitlySavedDraft = saved.draft;
         _fillFrom(saved.draft);
     }
   }
@@ -670,7 +669,15 @@ class _AddProductPageState extends State<AddProductPage> {
       nav.pop();
     } else if (result == 'exit') {
       if (!_isEditing) {
-        await _discardDraft();
+        if (_lastExplicitlySavedDraft != null) {
+          await ProductDraftStore.save(
+            widget.profile.uid,
+            _draftId,
+            _lastExplicitlySavedDraft!,
+          );
+        } else {
+          await _discardDraft();
+        }
       }
       if (!mounted) return;
       nav.pop();
