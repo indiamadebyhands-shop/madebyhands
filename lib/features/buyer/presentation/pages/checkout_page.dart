@@ -567,13 +567,19 @@ class _CheckoutPageState extends State<_CheckoutBody> {
     ProductCustomizationSelection customization,
   ) => showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
     builder: (sheetContext) => SizedBox(
       height: MediaQuery.sizeOf(sheetContext).height * 0.78,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          4,
+          20,
+          28 + MediaQuery.paddingOf(sheetContext).bottom,
+        ),
         children: [
           AspectRatio(
             aspectRatio: 1.8,

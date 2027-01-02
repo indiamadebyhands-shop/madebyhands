@@ -443,6 +443,7 @@ Future<void> _showItemSheet(
 ) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     constraints: BoxConstraints(

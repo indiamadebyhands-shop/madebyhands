@@ -896,6 +896,7 @@ class _ProductReviewsSection extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       // Dragging it away would skip the question about unsaved changes.
       enableDrag: false,
@@ -910,7 +911,9 @@ class _ProductReviewsSection extends StatelessWidget {
               24,
               12,
               24,
-              MediaQuery.viewInsetsOf(context).bottom + 24,
+              MediaQuery.viewInsetsOf(context).bottom +
+                  MediaQuery.paddingOf(context).bottom +
+                  24,
             ),
             child: SingleChildScrollView(
               child: Column(

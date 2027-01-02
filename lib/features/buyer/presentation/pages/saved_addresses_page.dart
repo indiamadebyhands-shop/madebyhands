@@ -22,6 +22,7 @@ Future<SavedAddress?> showSavedAddressForm(
   AddressLookupService? lookupService,
 }) => showModalBottomSheet<SavedAddress>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   // Dragging it away would skip the question about unsaved changes.
@@ -494,7 +495,9 @@ class _AddressFormState extends State<_AddressForm> {
           20,
           12,
           20,
-          MediaQuery.viewInsetsOf(context).bottom + 20,
+          MediaQuery.viewInsetsOf(context).bottom +
+              MediaQuery.paddingOf(context).bottom +
+              20,
         ),
         child: Form(
           key: _formKey,

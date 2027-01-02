@@ -70,6 +70,7 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
   void _showSortOptions() {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       useSafeArea: true,
       backgroundColor: const Color(0xFFFAF6EE),
       shape: const RoundedRectangleBorder(
@@ -109,7 +110,10 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
           }
 
           return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
+            padding: EdgeInsets.only(
+              top: 20,
+              bottom: 20 + MediaQuery.paddingOf(sheetContext).bottom,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

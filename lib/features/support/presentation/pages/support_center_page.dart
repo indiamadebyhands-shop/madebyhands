@@ -141,6 +141,7 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
 
     final choice = await showModalBottomSheet<_SupportTopic>(
       context: context,
+      useRootNavigator: true,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: SingleChildScrollView(
@@ -254,6 +255,7 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
     List<SupportProductReference> products,
   ) => showModalBottomSheet<SupportProductReference>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetContext) => SafeArea(
@@ -325,6 +327,7 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
     List<SupportOrderReference> orders,
   ) => showModalBottomSheet<SupportOrderReference>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetContext) => SafeArea(
