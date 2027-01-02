@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
+import 'package:madebyhands/core/widgets/system_bar_padding.dart';
 import 'package:madebyhands/features/buyer/domain/entities/buyer_order.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_order.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
@@ -80,9 +81,12 @@ void main() {
     WidgetTester tester,
     String status, {
     String tab = 'Active',
+    double navigationBarHeight = 0,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
+    tester.view.padding = FakeViewPadding(bottom: navigationBarHeight);
+    tester.view.viewPadding = FakeViewPadding(bottom: navigationBarHeight);
     addTearDown(tester.view.reset);
     repository = _FakeCreatorRepository([_order(status)]);
     serviceLocator.registerSingleton<CreatorRepository>(repository);
@@ -95,6 +99,7 @@ void main() {
         create: (_) => CreatorBloc(creatorRepository: repository),
         child: MaterialApp(
           theme: AppTheme.lightThemeMode,
+          builder: (_, child) => SystemBarPadding(child: child!),
           home: Scaffold(body: CreatorOrdersView(profile: _profile)),
         ),
       ),
@@ -106,6 +111,34 @@ void main() {
     await tester.tap(find.textContaining('Suhani').first);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('creator order invoice buttons clear Android navigation', (
+    tester,
+  ) async {
+    const navigationBarHeight = 48.0;
+    const navigationBarTop = 844.0 - navigationBarHeight;
+    await openOrder(tester, 'shipped', navigationBarHeight: navigationBarHeight);
+
+    final sheet = find.byType(BottomSheet);
+    expect(tester.getRect(sheet).bottom, navigationBarTop);
+    await tester.scrollUntilVisible(
+      find.text('Buyer Invoice'),
+      160,
+      scrollable: find.descendant(
+        of: sheet,
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in ['Buyer Invoice', 'Seller Invoice']) {
+      final button = find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+      );
+      expect(button.hitTestable(), findsOneWidget);
+      expect(tester.getRect(button).bottom, lessThanOrEqualTo(navigationBarTop));
+    }
+  });
 
   testWidgets('marking an order delivered asks for confirmation first', (
     tester,
